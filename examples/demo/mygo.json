@@ -1,0 +1,9 @@
+{
+  "name": "SPEC-01 Demo",
+  "identifier": "dev.akring.spec01demo",
+  "version": "0.1.0",
+  "out": "build",
+  "macos": {
+    "minimumSystemVersion": "12.0"
+  }
+}
