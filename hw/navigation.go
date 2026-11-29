@@ -24,7 +24,7 @@ func Pagination(c *ui.Context, page *int, count int) bool {
 	key := func(label string, icon *ui.SVG, name string, current bool, disabled bool, to int) {
 		b := ui.ButtonBase(c).Label(name).Disabled(disabled).Size(30, 30).Radius(10).Center().
 			Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace)
-		down := b.Pressed()
+		down := keyDown(c, b)
 		if b.Clicked() {
 			tick()
 		}

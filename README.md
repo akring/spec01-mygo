@@ -42,9 +42,9 @@ func view(c *ui.Context) {
 
 ## 音效与手感
 
-`sound` 包移植了原版 `sound.ts` 的 15 种音色，全部实时合成（噪声经滤波做"咔哒"、音调下滑做键体），每次播放随机微调音高和音量。组件会在对应的时机自动发声：按键按下和抬起、锁定键的卡扣、档位和刻度的"嗒"、屏幕选项的蜂鸣、弹出层打开、文本框打字。`sound.SetEnabled(false)` 可整体静音。
+`sound` 包移植了原版 `sound.ts` 的 15 种音色，全部实时合成（噪声经滤波做"咔哒"、音调下滑做键体），每次播放随机微调音高和音量。组件会在对应的时机自动发声：按键按下和抬起、锁定键的卡扣、档位和刻度的"嗒"、屏幕选项的蜂鸣、弹出层打开、文本框打字。`sound.SetEnabled(false)` 可整体静音。在手机上每种音效还会配上对应的震动（按原版 `haptics.ts` 的对应关系：普通键轻、主键和锁定键中、刻度与选项为选择震感、结果为系统的成功/警告/错误），静音不影响震动，`sound.SetHaptics(false)` 可单独关闭。
 
-开关、分段控件、拨杆开关、侧边标签、模式拨盘、滚轮选择、页码滚筒、推子、旋钮、轮播、抽屉都支持跟手拖动；方向键、摇杆键、步进器、翻页键按住会连续触发。单行输入框使用原版的块状光标。
+开关、分段控件、拨杆开关、侧边标签、模式拨盘、滚轮选择、页码滚筒、推子、旋钮、轮播、抽屉都支持跟手拖动；方向键、摇杆键、步进器、翻页键按住会连续触发。单行输入框使用原版的块状光标。手指轻点时，按键至少走完 130 毫秒的完整行程：键帽按到底再弹起，抬起声在弹起时补上，按住连发的键也会触发一次。
 
 浮层组件另有静态版本（`DialogPanel`、`PopoverPanel`、`DrawerPanel`、`ToastCard`、`ProfileCardPlate`），可以直接嵌在页面里。
 
@@ -58,6 +58,8 @@ func view(c *ui.Context) {
 go test ./...
 go run ./examples/demo                                      # 演示 app
 go tool mygo build examples/demo                            # 打包成 .app
+go tool mygo dev -platform ios -device <名称或 UDID> examples/demo   # 在 iPhone 上运行（窄屏时自动单列布局）
+go run ./examples/demo -snapshot out -width 402 -height 1600  # 导出手机宽度的截图
 go run ./examples/gallery                                   # 示例窗口，顶部导航切换页面
 go run ./examples/gallery -page controls -snapshot out.png  # 导出某一页的截图
 go run ./examples/gallery -orange                           # 橙红主色

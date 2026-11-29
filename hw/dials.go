@@ -65,7 +65,7 @@ func ButtonGroup(c *ui.Context, parts []RockerPart, vertical, primary bool) int 
 				} else {
 					b.Height(40).PaddingX(12).MinWidth(48)
 				}
-				if b.Pressed() {
+				if keyFeel(c, b, false) {
 					// The cap tilts down under the part pressed.
 					b.Background(ui.RGBA(0, 0, 0, 0.06)).InsetShadow(0, 2, 4, 0, ui.RGBA(0, 0, 0, 0.12))
 				}
@@ -88,7 +88,6 @@ func ButtonGroup(c *ui.Context, parts []RockerPart, vertical, primary bool) int 
 						printed(ui.Text(c, strings.ToUpper(p.Label)), 9)
 					}
 				})
-				keyFeel(b, false)
 				if p.Repeat && repeating(c, b) || !p.Repeat && b.Clicked() {
 					clicked = i
 				}
@@ -445,8 +444,7 @@ func DPad(c *ui.Context, label string) rune {
 					z := ui.ButtonBase(c).Size(arm, arm).RowStart(pos[0] + 1).ColumnStart(pos[1] + 1).
 						Label(map[rune]string{'U': "Up", 'D': "Down", 'L': "Left", 'R': "Right"}[d]).
 						Cursor(ui.CursorPointer).FocusRing(false)
-					keyFeel(z, false)
-					if z.Pressed() {
+					if keyFeel(c, z, false) {
 						down = d
 					}
 					if z.FocusVisible() {

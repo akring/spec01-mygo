@@ -12,6 +12,12 @@
 //   - Typing in a text field sounds like a keyboard.
 //   - A popup opening flips open with a soft pop.
 //   - Outcomes chime: success, warning, error.
+//
+// On a phone each sound is also felt, as the kit's haptics.ts has it: a key
+// is a light tap, a primary key or a latch going down a firmer one, a
+// detent or a choice on a screen the tick of a selection, and outcomes the
+// system's own. Muting the sounds leaves the haptics, as a phone's silent
+// switch does; SetHaptics turns them off. Desktops have none.
 package sound
 
 import (
@@ -20,6 +26,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/audio"
 )
 
@@ -52,6 +59,7 @@ const master = 0.55
 var (
 	mu       sync.Mutex
 	enabled  = true
+	haptics  = true
 	last     time.Time // the last sound played
 	lastFeel time.Time // the last feedback, for Feel's 30 ms window
 )
@@ -68,6 +76,35 @@ func SetEnabled(on bool) {
 	mu.Lock()
 	enabled = on
 	mu.Unlock()
+}
+
+// Haptics reports whether sounds are also felt on a phone.
+func Haptics() bool {
+	mu.Lock()
+	defer mu.Unlock()
+	return haptics
+}
+
+// SetHaptics turns the haptics that go with the sounds on or off.
+func SetHaptics(on bool) {
+	mu.Lock()
+	haptics = on
+	mu.Unlock()
+}
+
+// feel is the haptic that goes with each voice; voices left out, as the
+// key coming back up or typing, which the system keyboard feels itself,
+// have none.
+var feel = map[Voice]func(){
+	Down:        mygo.Haptics.Light,
+	DownPrimary: mygo.Haptics.Medium,
+	LatchDown:   mygo.Haptics.Medium, // haptics.ts: rigid
+	LatchUp:     mygo.Haptics.Light,  // haptics.ts: soft
+	Tick:        mygo.Haptics.Selection,
+	Blip:        mygo.Haptics.Selection,
+	Success:     mygo.Haptics.Success,
+	Warning:     mygo.Haptics.Warning,
+	Error:       mygo.Haptics.Error,
 }
 
 var recorder func(Voice)
@@ -87,11 +124,14 @@ func Play(v Voice) {
 		recorder(v)
 	}
 	last = time.Now()
-	if !enabled {
-		mu.Unlock()
+	on, felt := enabled, haptics
+	mu.Unlock()
+	if f := feel[v]; f != nil && felt {
+		f()
+	}
+	if !on {
 		return
 	}
-	mu.Unlock()
 	samples := render(v)
 	audio.NewSound(rate, 1, samples).Play()
 }

@@ -2,3 +2,4 @@
 examples/*/build/
 *.test
 .probe/
+.mygo/

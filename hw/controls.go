@@ -137,7 +137,7 @@ func Toggle(c *ui.Context, label string, icon *ui.SVG, on *bool) ui.Element {
 	if icon != nil {
 		t.Label(label)
 	}
-	lightKey(t, tk, t.Pressed()).Size(44, 44).Radius(tk.KeyRadius).Center().
+	lightKey(t, tk, keyDown(c, t)).Size(44, 44).Radius(tk.KeyRadius).Center().
 		Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace).TextColor(tk.Ink)
 	return t.Children(func() {
 		if icon != nil {
@@ -183,7 +183,7 @@ func RadioGroup(c *ui.Context, label string, options []string, selected *int) ui
 				if r.Changed() {
 					tick()
 				}
-				lightKey(r, tk, r.Pressed()).Grow(1).Basis(0).Height(48).Radius(tk.KeyRadius).Center().
+				lightKey(r, tk, keyDown(c, r)).Grow(1).Basis(0).Height(48).Radius(tk.KeyRadius).Center().
 					Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace).Children(func() {
 					d := ui.Box(c).Absolute().Top(8).Left(8).Size(6, 6).Radius(999)
 					if i == *selected {

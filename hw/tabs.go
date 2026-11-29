@@ -37,7 +37,7 @@ func Tabs(c *ui.Context, labels []string, selected *int, panel func(i int)) ui.E
 					rise := float32(6)
 					if chosen {
 						rise = 0
-					} else if tab.Pressed() {
+					} else if keyDown(c, tab) {
 						rise = 2
 					}
 					rise = tab.AnimateTo("rise", rise, detentIn(120e6))

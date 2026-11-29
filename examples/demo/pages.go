@@ -72,7 +72,7 @@ func click(name string, clicked bool) {
 func keysPage(c *ui.Context) {
 	grid(c, func() {
 		demo(c, "Button", "按下时键帽下沉 2px、底部厚度变薄；主键为主色，浅主色时字为深色；危险键为红色。音效：按下'咔'、抬起轻'嗒'，主键更低沉。", func() {
-			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).Gap(12).GapY(16).Wrap().AlignItems(ui.Center).Children(func() {
 				click("Cancel", hw.Button(c, "Cancel", hw.ButtonProps{}).Clicked())
 				click("Save", hw.Button(c, "Save", hw.ButtonProps{Tone: hw.Primary}).Clicked())
 				click("Delete", hw.Button(c, "Delete", hw.ButtonProps{Tone: hw.Danger}).Clicked())
@@ -493,17 +493,20 @@ func overlayPage(c *ui.Context) {
 func dataPage(c *ui.Context) {
 	rows := [][]string{{"api", "Ready", "main", "2h"}, {"web", "Building", "dev", "5m"}, {"docs", "Error", "fix/links", "1d"}}
 	demo(c, "DataTable", "表头勾选键全选/全不选；每行勾选键亮灯、行底色变为主色淡色；状态列用徽章。", func() {
-		hw.DataTable(c, []hw.TableColumn{{Width: 46}, {Label: "Deployment", Strong: true}, {Label: "Status"}, {Label: "Branch"}, {Label: "Age", Muted: true, Width: 80}},
-			len(rows), func(r, i int) {
-				switch i {
-				case 0:
-				case 2:
-					tone := map[string]hw.BadgeTone{"Ready": hw.Success, "Building": hw.Warning, "Error": hw.Alarm}[rows[r][1]]
-					hw.Badge(c, rows[r][1], tone)
-				default:
-					ui.Text(c, rows[r][map[int]int{1: 0, 3: 2, 4: 3}[i]])
-				}
-			}, &s.rows)
+		// On a phone the table keeps its width and scrolls sideways.
+		wide(c, 560, func() {
+			hw.DataTable(c, []hw.TableColumn{{Width: 46}, {Label: "Deployment", Strong: true}, {Label: "Status"}, {Label: "Branch"}, {Label: "Age", Muted: true, Width: 80}},
+				len(rows), func(r, i int) {
+					switch i {
+					case 0:
+					case 2:
+						tone := map[string]hw.BadgeTone{"Ready": hw.Success, "Building": hw.Warning, "Error": hw.Alarm}[rows[r][1]]
+						hw.Badge(c, rows[r][1], tone)
+					default:
+						ui.Text(c, rows[r][map[int]int{1: 0, 3: 2, 4: 3}[i]])
+					}
+				}, &s.rows)
+		})
 	}, func() string { return "选中：" + list(s.rows) })
 }
 
@@ -522,8 +525,16 @@ func devicePage(c *ui.Context) {
 		left = time.Duration(s.minutes * float64(time.Minute))
 	}
 	secs := int(math.Ceil(left.Seconds()))
-	ui.Row(c).FillWidth().Gap(28).AlignItems(ui.Start).Children(func() {
-		hw.Device(c, hw.DeviceProps{Model: "TM-1", Name: "Timer", Width: 440, Off: !s.running}, func() {
+	// On a phone the device takes the screen's width, its card under it.
+	row := ui.Row(c).FillWidth().Gap(28).AlignItems(ui.Start)
+	width := float32(440)
+	if compact {
+		w, _ := c.Size()
+		row.Column().Gap(20)
+		width = min(width, w-2*margin())
+	}
+	row.Children(func() {
+		hw.Device(c, hw.DeviceProps{Model: "TM-1", Name: "Timer", Width: width, Off: !s.running}, func() {
 			hw.Lcd(c, hw.LcdProps{Tag: []string{"Focus", "Break", "Long"}[s.timerMod], Size: hw.Large}, func() {
 				hw.LcdDigits(c, fmt.Sprintf("%02d:%02d", secs/60, secs%60), "")
 			})
@@ -567,7 +578,7 @@ func devicePage(c *ui.Context) {
 				}
 			})
 		})
-		ui.Column(c).Grow(1).Children(func() {
+		ui.Column(c).Grow(1).FillWidth().Children(func() {
 			demo(c, "Device", "整机由组件拼成：铭牌电源灯在运行时亮；旋钮设分钟；模式拨杆切换预设；Start 开始倒计时，结束时弹出通知。", func() {
 				total := s.minutes * 60
 				hw.Meter(c, "Progress", float32(1-float64(secs)/total))

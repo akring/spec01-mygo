@@ -11,44 +11,110 @@ import (
 // Feedback: the kit's sounds, played where its haptics fire. See package
 // sound for the voices.
 
-// pressBegan reports whether e's press started in this frame, for the
-// down-stroke that sounds on the press itself, so nothing lags.
-func pressBegan(e ui.Element) bool {
-	was := ui.Local(e, "feel.pressed", func() bool { return false })
-	now := e.Pressed()
-	began := now && !*was
-	*was = now
-	return began
+// minStroke is the shortest a key takes to go down and come back up. A
+// finger's tap can begin and end within a frame or two, or reach the key
+// all at once as it lifts, which would show only the start of the travel
+// and run the two halves of its sound together; a tap shorter than this
+// holds the key down until it has, and sounds its up-stroke then.
+const minStroke = 130 * time.Millisecond
+
+// strokeState follows one key's press across frames.
+type strokeState struct {
+	pressed bool      // pressed last frame
+	touch   bool      // the press was a finger's
+	at      time.Time // when the key went down
+	upAt    time.Time // when a short tap's key comes back up; zero when none is pending
+	clicked bool      // the pending tap clicked, to sound as it comes up
+}
+
+// stroke follows e's press as a key's travel. down is whether the key
+// shows down: while pressed, and for a finger's short tap until minStroke
+// has passed. began is whether it went down in this frame, as a press
+// starts or a tap that never showed its press clicks. up is whether a
+// click's up-stroke sounds in this frame: as it clicks, or for a short tap
+// as the key comes back up.
+func stroke(c *ui.Context, e ui.Element) (down, began, up bool) {
+	st := ui.Local(e, "feel.stroke", func() strokeState { return strokeState{} })
+	now := c.Now()
+	pressed := e.Pressed()
+	clicked := e.Clicked()
+	if pressed && !st.pressed {
+		began = true
+		st.at, st.upAt, st.clicked = now, time.Time{}, false
+		ptr, _, ok := e.PressedPointer()
+		st.touch = ok && ptr == ui.PointerTouch
+	}
+	// A tap whose press no frame saw: only a finger's is so short.
+	if clicked && !pressed && !st.pressed {
+		began = true
+		st.at, st.touch, st.clicked = now, true, false
+	}
+	if (st.pressed || began) && !pressed && st.touch && now.Sub(st.at) < minStroke {
+		st.upAt = st.at.Add(minStroke)
+	}
+	st.pressed = pressed
+	pending := !st.upAt.IsZero()
+	if clicked {
+		if pending {
+			st.clicked = true
+		} else {
+			up = true
+		}
+	}
+	if pending {
+		if now.Before(st.upAt) {
+			c.After(st.upAt.Sub(now))
+		} else {
+			up = up || st.clicked
+			st.upAt, st.clicked, pending = time.Time{}, false, false
+		}
+	}
+	return pressed || pending, began, up
+}
+
+// keyDown is whether key e shows down, as stroke has it, for a key that
+// sounds by other means.
+func keyDown(c *ui.Context, e ui.Element) bool {
+	down, _, _ := stroke(c, e)
+	return down
 }
 
 // keyFeel sounds a key: its down-stroke as the press starts and the lighter
-// up-stroke as it clicks.
-func keyFeel(e ui.Element, primary bool) {
-	if pressBegan(e) {
+// up-stroke as it clicks, or as a tap's key comes back up. It returns
+// whether the key shows down.
+func keyFeel(c *ui.Context, e ui.Element, primary bool) bool {
+	down, began, up := stroke(c, e)
+	if began {
 		if primary {
 			sound.Play(sound.DownPrimary)
 		} else {
 			sound.Play(sound.Down)
 		}
 	}
-	if e.Clicked() {
+	if up {
 		sound.Feel(sound.Up)
 	}
+	return down
 }
 
 // latchFeel sounds a latching key: going down it catches; coming up, the
-// press is a light push and its spring lets go as it releases.
-func latchFeel(e ui.Element, checked bool) {
-	if pressBegan(e) {
-		if checked {
+// press is a light push and its spring lets go as it releases. checked is
+// the key's state after this frame's click. It returns whether the key
+// shows pressed.
+func latchFeel(c *ui.Context, e ui.Element, checked bool) bool {
+	down, began, up := stroke(c, e)
+	if began {
+		// Pressing a key that is down, or one this tap just latched.
+		if checked != e.Changed() {
 			sound.Play(sound.Up)
 		} else {
 			sound.Play(sound.LatchDown)
 		}
 	}
-	if e.Changed() && !checked {
+	if up && !checked {
 		sound.Feel(sound.LatchUp)
 	}
+	return down
 }
 
 // tick sounds a detent, a row or a position passed.
@@ -210,8 +276,10 @@ func repeating(c *ui.Context, e ui.Element) bool {
 	st := ui.Local(e, "repeat", func() repeatState { return repeatState{} })
 	now := c.Now()
 	if !e.Pressed() {
+		// A tap too short for any frame to see its press steps once.
+		step := st.count == 0 && e.Clicked()
 		*st = repeatState{}
-		return false
+		return step
 	}
 	if st.count == 0 {
 		st.start, st.last, st.count = now, now, 1

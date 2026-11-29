@@ -260,7 +260,7 @@ func Menubar(c *ui.Context, menus []MenubarMenu) (int, int) {
 			}
 			t := m.Trigger.Height(34).PaddingX(14).Radius(10).Center().Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace).
 				InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.1))
-			if *open || t.Pressed() {
+			if *open || keyDown(c, t) {
 				t.LinearGradient(ui.LinearGradient{Angle: 0, Stops: []ui.GradientStop{
 					{Color: ui.RGB(241, 241, 239), At: 0}, {Color: ui.RGB(230, 230, 227), At: 0.7}, {Color: ui.RGB(226, 226, 223), At: 1},
 				}}).Shadow(0, 0.5, 1.5, 0, ui.RGBA(0, 0, 0, 0.125))
@@ -563,7 +563,7 @@ func CommandTrigger(c *ui.Context, hint, shortcut string) ui.Element {
 	tk := theme.TokensOf(c)
 	b := ui.ButtonBase(c).Width(220).Height(44).PaddingX(14).Gap(10).AlignItems(ui.Center).Radius(tk.KeyRadius).
 		Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace).TextColor(tk.Ink)
-	lightKey(b, tk, b.Pressed())
+	lightKey(b, tk, keyDown(c, b))
 	return b.Children(func() {
 		printed(ui.Text(c, strings.ToUpper(hint)), 10).Grow(1)
 		ui.Text(c, shortcut).FontSize(10).FontWeight(500).Padding(1, 5).Radius(4).TextColor(tk.Dim).
@@ -690,7 +690,7 @@ func DataTable(c *ui.Context, columns []TableColumn, rows int, cell func(r, i in
 	checkKey := func(on bool, name string) bool {
 		b := ui.ButtonBase(c).Size(22, 22).Radius(7).Center().Label(name).Role(ui.RoleCheckBox).Checked(on).
 			Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace)
-		lightKey(b, tk, b.Pressed())
+		lightKey(b, tk, keyDown(c, b))
 		b.Children(func() { lamp(c, tk, on, tk.KeyLamp) })
 		return b.Clicked()
 	}

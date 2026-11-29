@@ -255,13 +255,12 @@ func DateSetter(c *ui.Context, label string, date *time.Time) bool {
 				}}).
 				InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.2)).
 				InsetShadow(0, -2, 3, 0, ui.RGBA(0, 0, 0, 0.36))
-			if b.Pressed() {
+			if keyFeel(c, b, true) {
 				b.Translate(0, 1.5).Shadow(0, 0.5, 0, 0, ui.RGB(18, 18, 17))
 			} else {
 				b.Shadow(0, 2, 0, 0, ui.RGB(18, 18, 17)).Shadow(0, 4, 6, 0, ui.RGBA(0, 0, 0, 0.314))
 			}
 			b.Children(func() { printed(ui.Text(c, "SET"), 10) })
-			keyFeel(b, true)
 			if b.Clicked() {
 				*field = (*field + 1) % 3
 			}
@@ -391,10 +390,9 @@ func CodeBlock(c *ui.Context, label, code string) ui.Element {
 				InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.12)).
 				Shadow(1, 0, 0, 0, ui.RGB(12, 12, 11)).
 				Shadow(2, 2, 3, 0, shade(tk, 0.35))
-			if b.Pressed() {
+			if keyFeel(c, b, false) {
 				b.Translate(-2, 0)
 			}
-			keyFeel(b, false)
 			if b.Clicked() {
 				c.Services().WriteClipboard(code)
 				copied = true

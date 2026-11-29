@@ -33,10 +33,10 @@ func Checkbox(c *ui.Context, label string, checked *bool) ui.Element {
 		Shadow(0, -1, 0, 0, ui.RGBA(0, 0, 0, 0.07)).
 		Children(func() {
 			key = ui.CheckboxBase(c, checked)
-			latchFeel(key, *checked)
+			pressed := latchFeel(c, key, *checked)
 			lift := float32(latchTravel)
 			switch {
-			case key.Pressed():
+			case pressed:
 				lift = -1
 			case *checked:
 				lift = 0
@@ -44,7 +44,7 @@ func Checkbox(c *ui.Context, label string, checked *bool) ui.Element {
 			lift = key.AnimateTo("lift", lift, detentIn(140e6))
 			key.FillWidth().Height(40).Radius(tk.KeyRadius).Center().Cursor(ui.CursorPointer).
 				FocusRingColor(tk.KeyFace).Translate(0, -lift)
-			if *checked || key.Pressed() {
+			if *checked || pressed {
 				key.LinearGradient(ui.LinearGradient{Angle: 180, From: ui.RGB(44, 44, 42), To: ui.RGB(28, 28, 27)}).
 					InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.07)).
 					InsetShadow(0, 2, 6, 0, ui.RGBA(0, 0, 0, 0.45))

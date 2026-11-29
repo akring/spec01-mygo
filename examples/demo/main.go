@@ -71,12 +71,30 @@ func logEvent(format string, args ...any) {
 	}
 }
 
+// compact is set while the window is phone-narrow: one column of cards,
+// the header stacked, tighter margins.
+var compact bool
+
+// margin is the space at each side of the page.
+func margin() float32 {
+	if compact {
+		return 16
+	}
+	return 28
+}
+
 func view(c *ui.Context) {
+	w, _ := c.Size()
+	compact = w < 720
 	configs[keyIndex].Apply(c)
 	hw.Root(c, func() {
-		header(c)
+		if compact {
+			compactHeader(c)
+		} else {
+			header(c)
+		}
 		ui.Scroll(c).Grow(1).FillWidth().Children(func() {
-			ui.Column(c).FillWidth().Padding(8, 28, 40, 28).Gap(20).Children(func() {
+			ui.Column(c).FillWidth().Padding(8, margin(), 40, margin()).Gap(20).Children(func() {
 				pages[current].build(c)
 			})
 		})
@@ -85,44 +103,106 @@ func view(c *ui.Context) {
 	})
 }
 
+func navItems() []hw.NavItem {
+	items := make([]hw.NavItem, len(pages))
+	for i, p := range pages {
+		items[i] = hw.NavItem{Label: p.name, Current: i == current}
+	}
+	return items
+}
+
+func keyColorPicker(c *ui.Context) {
+	names := make([]string, len(keyColors))
+	for i, k := range keyColors {
+		names[i] = k.name
+	}
+	old := keyIndex
+	hw.Segmented(c, "", names, &keyIndex)
+	if keyIndex != old {
+		logEvent("主色 → %s", names[keyIndex])
+	}
+}
+
+// labeledSwitch is a switch under its label: the kit's Switch, or on a phone
+// the switch alone, without OFF and ON printed beside it.
+func labeledSwitch(c *ui.Context, label string, on *bool) ui.Element {
+	if !compact {
+		return hw.Switch(c, label, on)
+	}
+	var sw ui.Element
+	ui.Column(c).AlignItems(ui.Center).Gap(8).Children(func() {
+		hw.Label(c, label)
+		sw = hw.SwitchControl(c, on).Label(label)
+	})
+	return sw
+}
+
+func soundSwitch(c *ui.Context) {
+	on := sound.Enabled()
+	if labeledSwitch(c, "Sound", &on).Changed() {
+		sound.SetEnabled(on)
+		logEvent("音效 → %s", yes(on))
+	}
+}
+
+// hapticsSwitch is shown on a phone, which has them.
+func hapticsSwitch(c *ui.Context) {
+	on := sound.Haptics()
+	if labeledSwitch(c, "Haptics", &on).Changed() {
+		sound.SetHaptics(on)
+		logEvent("震动 → %s", yes(on))
+	}
+}
+
 func header(c *ui.Context) {
 	ui.Row(c).FillWidth().Padding(20, 28, 16, 28).Gap(20).AlignItems(ui.Center).Children(func() {
-		items := make([]hw.NavItem, len(pages))
-		for i, p := range pages {
-			items[i] = hw.NavItem{Label: p.name, Current: i == current}
-		}
-		if i := hw.Navbar(c, hw.NavbarProps{Model: "SPEC-01", Name: "Demo", Items: items}); i >= 0 {
+		if i := hw.Navbar(c, hw.NavbarProps{Model: "SPEC-01", Name: "Demo", Items: navItems()}); i >= 0 {
 			current = i
 		}
 		ui.Spacer(c)
-		ui.Column(c).Width(300).Children(func() {
-			names := make([]string, len(keyColors))
-			for i, k := range keyColors {
-				names[i] = k.name
-			}
-			old := keyIndex
-			hw.Segmented(c, "", names, &keyIndex)
-			if keyIndex != old {
-				logEvent("主色 → %s", names[keyIndex])
-			}
+		ui.Column(c).Width(300).Children(func() { keyColorPicker(c) })
+		soundSwitch(c)
+	})
+}
+
+// compactHeader stacks the header for a phone: the brand with the sound
+// switch, the pages in a bar that scrolls sideways, and the key colors.
+func compactHeader(c *ui.Context) {
+	ui.Column(c).FillWidth().Padding(12, 0, 12, 0).Gap(14).Children(func() {
+		ui.Row(c).FillWidth().Padding(0, margin()).Gap(12).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "SPEC-01").FontSize(20).FontWeight(200).TextColor(ui.RGB(122, 121, 116)).SingleLine()
+			ui.Text(c, "DEMO").FontSize(20).FontWeight(200).SingleLine()
+			ui.Spacer(c)
+			ui.Row(c).Gap(16).Shrink(0).Children(func() {
+				hapticsSwitch(c)
+				soundSwitch(c)
+			})
 		})
-		on := sound.Enabled()
-		if hw.Switch(c, "Sound", &on).Changed() {
-			sound.SetEnabled(on)
-			logEvent("音效 → %s", yes(on))
-		}
+		// Room around the bar for its shadow, which the scroll would clip.
+		ui.ScrollHorizontal(c).FillWidth().Children(func() {
+			ui.Row(c).Padding(4, margin(), 18, margin()).Children(func() {
+				if i := hw.Navbar(c, hw.NavbarProps{Items: navItems()}); i >= 0 {
+					current = i
+				}
+			})
+		})
+		ui.Column(c).FillWidth().Padding(0, margin()).Children(func() { keyColorPicker(c) })
 	})
 }
 
 func eventStrip(c *ui.Context) {
 	tk := theme.TokensOf(c)
-	ui.Row(c).FillWidth().Height(36).Padding(0, 28).Gap(18).AlignItems(ui.Center).
+	shown := events
+	if compact && len(shown) > 1 {
+		shown = shown[:1] // a phone has room for the latest only
+	}
+	ui.Row(c).FillWidth().Height(36).Padding(0, margin()).Gap(18).AlignItems(ui.Center).
 		BorderWidth(1, 0, 0, 0).BorderColor(tk.Hair).Background(tk.PanelHi).Children(func() {
-		hw.Caption(c, "事件")
-		if len(events) == 0 {
-			ui.Text(c, "操作任意组件，这里会记录它报告的事件").TextColor(tk.Dim)
+		hw.Caption(c, "事件").Shrink(0)
+		if len(shown) == 0 {
+			ui.Text(c, "操作任意组件，这里会记录它报告的事件").TextColor(tk.Dim).SingleLine()
 		}
-		for i, e := range events {
+		for i, e := range shown {
 			t := ui.Text(c, e).SingleLine()
 			if i > 0 {
 				t.TextColor(tk.Dim)
@@ -137,16 +217,32 @@ func demo(c *ui.Context, name, check string, body func(), state func() string) {
 	p := hw.CardProps{Title: name, Description: check}
 	if state != nil {
 		p.Footer = func() {
-			hw.Caption(c, "状态")
-			ui.Text(c, state()).TextColor(theme.TokensOf(c).KeyInk).FontFeatures("tnum")
+			hw.Caption(c, "状态").Shrink(0)
+			ui.Text(c, state()).TextColor(theme.TokensOf(c).KeyInk).FontFeatures("tnum").Grow(1).Shrink(1).MinWidth(0)
 		}
 	}
 	hw.Card(c, p, body)
 }
 
-// grid lays cards out in two columns.
+// grid lays cards out in two columns, or one on a phone.
 func grid(c *ui.Context, children func()) {
-	ui.Grid(c).Columns(2).FillWidth().GapX(20).GapY(20).AlignItems(ui.Start).Children(children)
+	cols := 2
+	if compact {
+		cols = 1
+	}
+	ui.Grid(c).Columns(cols).FillWidth().GapX(20).GapY(20).AlignItems(ui.Start).Children(children)
+}
+
+// wide builds body at least minWidth wide, scrolling sideways on a phone
+// where it doesn't fit.
+func wide(c *ui.Context, minWidth float32, body func()) {
+	if !compact {
+		body()
+		return
+	}
+	ui.ScrollHorizontal(c).FillWidth().Children(func() {
+		ui.Column(c).MinWidth(minWidth).FillWidth().Children(body)
+	})
 }
 
 func section(c *ui.Context, title string) {
@@ -175,6 +271,8 @@ func list(xs []bool) string {
 
 func main() {
 	snapshot := flag.String("snapshot", "", "write a PNG of each page with this prefix and exit")
+	width := flag.Int("width", 1280, "the width of the snapshots, as 402 for a phone")
+	height := flag.Int("height", 1400, "the height of the snapshots")
 	flag.Parse()
 	for _, k := range keyColors {
 		configs = append(configs, theme.NewConfig(k.key))
@@ -186,7 +284,7 @@ func main() {
 			if err != nil {
 				log.Fatal(err)
 			}
-			if err := png.Encode(f, ui.Render(view, 1280, 1400, 1)); err != nil {
+			if err := png.Encode(f, ui.Render(view, *width, *height, 1)); err != nil {
 				log.Fatal(err)
 			}
 			f.Close()

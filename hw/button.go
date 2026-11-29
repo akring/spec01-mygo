@@ -38,8 +38,7 @@ func Button(c *ui.Context, label string, p ButtonProps) ui.Element {
 // of Button.
 func StyleButton(c *ui.Context, b ui.Element, label string, p ButtonProps) ui.Element {
 	tk := theme.TokensOf(c)
-	down := b.Pressed()
-	keyFeel(b, p.Tone == Primary)
+	down := keyFeel(c, b, p.Tone == Primary)
 	// A key keeps its own width in a column; .AlignSelf(ui.Stretch) widens it.
 	b.Cursor(ui.CursorPointer).Center().AlignSelf(ui.Start).FocusRingColor(tk.KeyFace).
 		Transition(ui.ElementTransition{Duration: 60e6})
