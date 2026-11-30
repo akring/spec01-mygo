@@ -32,6 +32,11 @@ var OrangeRed = KeyColor{L: 0.64, C: 0.31, H: 48}
 // Tokens are the colors and metrics the skin draws with.
 type Tokens struct {
 	Key KeyColor
+	// Dark is set on the tokens of the dark body.
+	Dark bool
+
+	// face is Key as the body shows it.
+	face KeyColor
 
 	// The panel.
 	Paper   ui.Color // the page behind everything
@@ -57,6 +62,7 @@ type Tokens struct {
 	Well     ui.Color
 	WellDark ui.Color // a switch's track when on is the key color; this is off
 	LED      ui.Color // an unlit LED
+	KeyLED   ui.Color // an unlit LED on a light key
 
 	// Screens.
 	Glass     ui.Color // black glass: fields and displays
@@ -66,6 +72,7 @@ type Tokens struct {
 	LCDMid    ui.Color
 	LCDFoot   ui.Color
 	LCDPrint  ui.Color
+	LCDInk    ui.Color // what is chosen on an LCD, in the key color
 
 	// Status colors, for badges and alerts.
 	Info    ui.Color
@@ -92,7 +99,7 @@ type Tokens struct {
 	FieldRadius float32 // fields and wells
 }
 
-// New returns the skin's tokens for a key color.
+// New returns the skin's tokens for a key color on the light body.
 func New(key KeyColor) *Tokens {
 	if key == (KeyColor{}) {
 		key = Black
@@ -121,6 +128,7 @@ func New(key KeyColor) *Tokens {
 		Well:     ui.RGB(236, 236, 234),
 		WellDark: ui.RGB(226, 226, 224),
 		LED:      ui.RGB(207, 205, 199),
+		KeyLED:   ui.RGB(207, 205, 199),
 
 		Glass:     ui.RGB(11, 11, 10),
 		GlassEdge: ui.RGB(34, 33, 31),
@@ -147,7 +155,11 @@ func New(key KeyColor) *Tokens {
 // deriveKey works out the key color's roles, as the kit's tokens.css does
 // with relative color syntax.
 func (t *Tokens) deriveKey() {
-	k := t.Key
+	t.face = t.Key
+	if t.Dark {
+		t.face = t.Key.onDark()
+	}
+	k := t.face
 	l, c, h := k.L, k.C, k.H
 	light := l > 0.68 // a key too light to darken into a readable ink
 
@@ -170,19 +182,26 @@ func (t *Tokens) deriveKey() {
 	t.KeyLamp = ui.Oklch(min(l, 0.86), c, h)
 	glow := float32(0.95 - 0.23*math.Max(0, math.Min(1, float64(c*20))))
 	t.KeyGlow = ui.Oklch(max(l, glow), c, h)
+	t.LCDInk = t.KeyInk
+	if t.Dark {
+		t.deriveDarkKey(glow)
+	}
 }
 
 // KeyShade returns the key color moved by dl in lightness, as the kit
 // shades a key's face from foot to top.
 func (t *Tokens) KeyShade(dl float32) ui.Color {
-	return ui.Oklch(max(0, min(1, t.Key.L+dl)), t.Key.C, t.Key.H)
+	return ui.Oklch(max(0, min(1, t.face.L+dl)), t.face.C, t.face.H)
 }
 
 // Theme returns a MyGo theme of the tokens, for MyGo's own widgets and the
 // window's background and text.
 func (t *Tokens) Theme() *ui.Theme {
 	th := *ui.LightTheme()
-	th.Dark = false
+	if t.Dark {
+		th = *ui.DarkTheme()
+	}
+	th.Dark = t.Dark
 	th.Background = t.Paper
 	th.Surface = t.Well
 	th.SurfaceHover = t.LightKey
@@ -211,30 +230,65 @@ func (t *Tokens) Theme() *ui.Theme {
 
 var configs sync.Map // *ui.Theme -> *Tokens
 
-// Config is a skin of one key color. Make it once and apply it at the top of
-// each view.
+// Config is a skin of one key color, on the light body and the dark one.
+// Make it once and apply it at the top of each view.
 type Config struct {
+	light, dark skin
+	appearance  Appearance
+}
+
+type skin struct {
 	tokens *Tokens
 	theme  *ui.Theme
 }
 
-// NewConfig makes the Config of a key color, registering the skin's font.
-func NewConfig(key KeyColor) *Config {
-	RegisterFonts()
-	cfg := &Config{tokens: New(key)}
-	cfg.theme = cfg.tokens.Theme()
-	configs.Store(cfg.theme, cfg.tokens)
-	return cfg
+func newSkin(tk *Tokens) skin {
+	s := skin{tk, tk.Theme()}
+	configs.Store(s.theme, tk)
+	return s
 }
 
-// Apply makes the window use the skin: its paper, ink, font and key color.
-func (cfg *Config) Apply(c *ui.Context) { c.SetTheme(cfg.theme) }
+// NewConfig makes the Config of a key color, registering the skin's font. It
+// follows the system's appearance: see SetAppearance.
+func NewConfig(key KeyColor) *Config {
+	RegisterFonts()
+	return &Config{light: newSkin(New(key)), dark: newSkin(NewDark(key))}
+}
 
-// Theme returns the Config's MyGo theme, for ui.Themed.
-func (cfg *Config) Theme() *ui.Theme { return cfg.theme }
+// SetAppearance makes the skin light or dark whatever the system's
+// appearance, or follow it again (System). Call it from the main thread, as
+// in a view.
+func (cfg *Config) SetAppearance(a Appearance) { cfg.appearance = a }
 
-// Tokens returns the Config's tokens.
-func (cfg *Config) Tokens() *Tokens { return cfg.tokens }
+// Appearance returns what SetAppearance set.
+func (cfg *Config) Appearance() Appearance { return cfg.appearance }
+
+func (cfg *Config) skin(dark bool) skin {
+	switch cfg.appearance {
+	case Light:
+		dark = false
+	case Dark:
+		dark = true
+	}
+	if dark {
+		return cfg.dark
+	}
+	return cfg.light
+}
+
+// Apply makes the window use the skin: its paper, ink, font and key color,
+// light or dark.
+func (cfg *Config) Apply(c *ui.Context) { c.SetTheme(cfg.skin(c.Theme().Dark).theme) }
+
+// Theme returns the Config's MyGo theme, for ui.Themed: the light one unless
+// SetAppearance made it Dark.
+func (cfg *Config) Theme() *ui.Theme { return cfg.skin(false).theme }
+
+// DarkTheme returns the Config's dark MyGo theme, for ui.Themed.
+func (cfg *Config) DarkTheme() *ui.Theme { return cfg.dark.theme }
+
+// Tokens returns the tokens of Theme.
+func (cfg *Config) Tokens() *Tokens { return cfg.skin(false).tokens }
 
 var defaultConfig = sync.OnceValue(func() *Config { return NewConfig(Black) })
 
@@ -250,5 +304,5 @@ func TokensOf(c *ui.Context) *Tokens {
 	if tk, ok := configs.Load(c.Theme()); ok {
 		return tk.(*Tokens)
 	}
-	return Default().tokens
+	return Default().skin(c.Theme().Dark).tokens
 }

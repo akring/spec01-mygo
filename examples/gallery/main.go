@@ -3,6 +3,7 @@
 //	go run ./examples/gallery
 //	go run ./examples/gallery -snapshot gallery.png
 //	go run ./examples/gallery -orange
+//	go run ./examples/gallery -dark
 package main
 
 import (
@@ -113,10 +114,14 @@ func corePage(c *ui.Context) {
 func main() {
 	snapshot := flag.String("snapshot", "", "write a PNG of the gallery and exit")
 	orange := flag.Bool("orange", false, "use the orange-red key color")
+	dark := flag.Bool("dark", false, "show the dark body whatever the system's appearance")
 	flag.StringVar(&page, "page", page, "the page to show: core, display, controls, data, overlays, device")
 	flag.Parse()
 	if *orange {
 		cfg = theme.NewConfig(theme.OrangeRed)
+	}
+	if *dark {
+		cfg.SetAppearance(theme.Dark)
 	}
 	if *snapshot != "" {
 		theme.RegisterFonts()
@@ -132,7 +137,8 @@ func main() {
 	}
 	window = true
 	mygo.App.WhenReady(func() {
-		mygo.NewWindow(mygo.WindowOptions{Title: "SPEC-01", Width: 820, Height: 1000, Content: ui.View(view)})
+		mygo.NewWindow(mygo.WindowOptions{Title: "SPEC-01", Width: 820, Height: 1000,
+			BackgroundColor: "light-dark(#eeeeec, #242423)", Content: ui.View(view)})
 	})
 	mygo.App.Run()
 }

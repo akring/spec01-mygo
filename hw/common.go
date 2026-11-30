@@ -66,12 +66,12 @@ func Root(c *ui.Context, children func()) ui.Element {
 // well gives e the recessed look of a track set into the panel.
 func well(e ui.Element, tk *theme.Tokens) ui.Element {
 	return e.Background(tk.Well).
-		InsetShadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.1)).
-		InsetShadow(0, 0, 0, 1, ui.RGBA(0, 0, 0, 0.03))
+		InsetShadow(0, 1, 3, 0, tk.Cast(0.1)).
+		InsetShadow(0, 0, 0, 1, tk.Cast(0.03))
 }
 
 // shade is the warm shadow the panel casts, at alpha a.
-func shade(tk *theme.Tokens, a float32) ui.Color { return tk.Shade.Alpha(a) }
+func shade(tk *theme.Tokens, a float32) ui.Color { return tk.ShadeAt(a) }
 
 // lightKey gives e the face and height of a light key: a gradient from its
 // lit foot up, a white top edge, and its wall underneath, which sinks into
@@ -82,8 +82,8 @@ func lightKey(e ui.Element, tk *theme.Tokens, down bool) ui.Element {
 		{Color: tk.LightKeyTop, At: 0.7},
 		{Color: tk.LightKey, At: 1},
 	}})
-	e.InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.95)).
-		InsetShadow(0, -1, 1, 0, ui.RGBA(0, 0, 0, 0.035)).
+	e.InsetShadow(0, 1, 0, 0, tk.Rim(0.95)).
+		InsetShadow(0, -1, 1, 0, tk.Cast(0.035)).
 		Shadow(0, 0, 0, 1, shade(tk, 0.07))
 	if down {
 		return e.Translate(0, 2).
@@ -98,7 +98,7 @@ func lightKey(e ui.Element, tk *theme.Tokens, down bool) ui.Element {
 
 // colorKey gives e the face and height of a key in face, with edge as its
 // wall: the key color's, or the danger key's.
-func colorKey(e ui.Element, face, top, bottom, edge ui.Color, down bool) ui.Element {
+func colorKey(e ui.Element, tk *theme.Tokens, face, top, bottom, edge ui.Color, down bool) ui.Element {
 	e.LinearGradient(ui.LinearGradient{Angle: 0, Oklab: true, Stops: []ui.GradientStop{
 		{Color: bottom, At: 0},
 		{Color: face, At: 0.7},
@@ -109,6 +109,13 @@ func colorKey(e ui.Element, face, top, bottom, edge ui.Color, down bool) ui.Elem
 		return e.Translate(0, 2).
 			Shadow(0, 1, 0, 0, edge).
 			Shadow(0, 2, 4, -1, face.Alpha(0.4))
+	}
+	if tk.Dark {
+		// On the dark body a key throws a shadow, with little of its color.
+		return e.Shadow(0, 3, 0, 0, edge).
+			Shadow(0, 4, 2, 0, tk.Cast(0.2)).
+			Shadow(0, 6, 10, -3, tk.Cast(0.2)).
+			Shadow(0, 8, 18, -6, face.Alpha(0.16))
 	}
 	return e.Shadow(0, 3, 0, 0, edge).
 		Shadow(0, 3.5, 1, 0, ui.RGBA(0, 0, 0, 0.11)).
@@ -124,4 +131,13 @@ func lamp(c *ui.Context, tk *theme.Tokens, lit bool, color ui.Color) ui.Element 
 		return d.Background(color).Shadow(0, 0, 4, 1, color.Alpha(0.5))
 	}
 	return d.Background(tk.LED)
+}
+
+// keyLamp is a lamp set in a light key, lit in the key color.
+func keyLamp(c *ui.Context, tk *theme.Tokens, lit bool) ui.Element {
+	l := lamp(c, tk, lit, tk.KeyLamp)
+	if !lit {
+		l.Background(tk.KeyLED)
+	}
+	return l
 }

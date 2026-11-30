@@ -52,11 +52,11 @@ func StyleButton(c *ui.Context, b ui.Element, label string, p ButtonProps) ui.El
 	fg := tk.Ink
 	switch p.Tone {
 	case Primary:
-		colorKey(b, tk.KeyFace, tk.KeyShade(-0.03), tk.KeyShade(0.06), tk.KeyEdge, down)
+		colorKey(b, tk, tk.KeyFace, tk.KeyShade(-0.03), tk.KeyShade(0.06), tk.KeyEdge, down)
 		fg = tk.OnKey
 	case Danger:
 		red := ui.Hex("#ff3b30")
-		colorKey(b, red, red, ui.Hex("#ff5b50"), ui.Hex("#b8251c"), down)
+		colorKey(b, tk, red, red, ui.Hex("#ff5b50"), ui.Hex("#b8251c"), down)
 		fg = ui.RGB(255, 255, 255)
 	default:
 		lightKey(b, tk, down)

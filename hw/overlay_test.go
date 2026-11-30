@@ -13,7 +13,7 @@ import (
 )
 
 // snap writes the tester's frame to $SNAP_DIR/name.png when SNAP_DIR is set,
-// to look at what a test opened.
+// to look at what a test opened, on the dark body when SNAP_DARK is set.
 func snap(t *testing.T, tt *ui.Tester, name string) {
 	dir := os.Getenv("SNAP_DIR")
 	if dir == "" {
@@ -29,6 +29,9 @@ func snap(t *testing.T, tt *ui.Tester, name string) {
 
 func skin(view func(c *ui.Context)) func(c *ui.Context) {
 	return func(c *ui.Context) {
+		if os.Getenv("SNAP_DARK") != "" {
+			theme.Default().SetAppearance(theme.Dark)
+		}
 		theme.Default().Apply(c)
 		hw.Root(c, func() {
 			ui.Column(c).Width(380).Gap(16).Padding(20).Children(func() { view(c) })

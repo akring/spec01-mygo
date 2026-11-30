@@ -29,10 +29,10 @@ func ButtonGroup(c *ui.Context, parts []RockerPart, vertical, primary bool) int 
 	tk := theme.TokensOf(c)
 	clicked := -1
 	r := float32(11)
-	baseTop, baseBottom := ui.RGB(218, 218, 214), ui.RGB(203, 203, 198)
-	ink, rule, emboss := ui.RGB(42, 42, 40), ui.RGBA(0, 0, 0, 0.13), ui.RGBA(255, 255, 255, 0.95)
+	baseTop, baseBottom := tk.Gray(ui.RGB(218, 218, 214), 0.21), tk.Gray(ui.RGB(203, 203, 198), 0.16)
+	ink, rule, emboss := tk.Gray(ui.RGB(42, 42, 40), 0.93), tk.Cast(0.13), tk.Emboss(0.95)
 	if primary {
-		baseTop, baseBottom = ui.RGB(22, 22, 21), ui.RGB(10, 10, 10)
+		baseTop, baseBottom = tk.Gray(ui.RGB(22, 22, 21), 0.12), tk.Gray(ui.RGB(10, 10, 10), 0.08)
 		ink, rule, emboss = ui.RGB(241, 241, 238), ui.RGBA(0, 0, 0, 0.6), ui.RGBA(255, 255, 255, 0.09)
 	}
 	ui.Box(c).Padding(4, 0, 0, 0).AlignSelf(ui.Start).Role(ui.RoleGroup).Children(func() {
@@ -53,8 +53,8 @@ func ButtonGroup(c *ui.Context, parts []RockerPart, vertical, primary bool) int 
 				{Color: ui.RGB(65, 65, 61), At: 0}, {Color: ui.RGB(42, 42, 40), At: 0.55}, {Color: ui.RGB(34, 34, 32), At: 1},
 			}}).InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.18)).InsetShadow(0, -1, 1, 0, ui.RGBA(0, 0, 0, 0.4))
 		} else {
-			cap.Background(ui.RGB(246, 246, 244)).
-				InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).InsetShadow(0, -1, 0, 0, ui.RGBA(0, 0, 0, 0.04))
+			cap.Background(tk.Gray(ui.RGB(246, 246, 244), 0.39)).
+				InsetShadow(0, 1, 0, 0, tk.Rim(1)).InsetShadow(0, -1, 0, 0, tk.Cast(0.04))
 		}
 		cap.Children(func() {
 			for i, p := range parts {
@@ -67,7 +67,7 @@ func ButtonGroup(c *ui.Context, parts []RockerPart, vertical, primary bool) int 
 				}
 				if keyFeel(c, b, false) {
 					// The cap tilts down under the part pressed.
-					b.Background(ui.RGBA(0, 0, 0, 0.06)).InsetShadow(0, 2, 4, 0, ui.RGBA(0, 0, 0, 0.12))
+					b.Background(tk.Cast(0.06)).InsetShadow(0, 2, 4, 0, tk.Cast(0.12))
 				}
 				b.Children(func() {
 					if i > 0 {
@@ -134,37 +134,37 @@ func SlideSwitch(c *ui.Context, label string, options []string, selected *int, v
 		pressed := false
 		slot := func(s ui.Element) ui.Element {
 			return s.ZIndex(-1).Radius(3).
-				LinearGradient(ui.LinearGradient{Angle: 90, From: ui.RGB(27, 27, 26), To: ui.RGB(44, 44, 42)}).
+				LinearGradient(ui.LinearGradient{Angle: 90, From: tk.Gray(ui.RGB(27, 27, 26), 0.13), To: tk.Gray(ui.RGB(44, 44, 42), 0.17)}).
 				InsetShadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.5)).
 				Shadow(0, 0, 0, 1, ui.RGBA(0, 0, 0, 0.06)).
-				Shadow(0, 1, 0, 1, ui.RGBA(255, 255, 255, 0.8))
+				Shadow(0, 1, 0, 1, tk.Emboss(0.8))
 		}
 		lever := func(l ui.Element, stripes float32) ui.Element {
 			l.ZIndex(1).Radius(4).PassThrough().
 				LinearGradient(ui.LinearGradient{Angle: 0, Stops: []ui.GradientStop{
-					{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(239, 239, 236), At: 0.7}, {Color: ui.RGB(233, 233, 230), At: 1},
+					{Color: tk.Gray(ui.RGB(255, 255, 255), 0.42), At: 0}, {Color: tk.Gray(ui.RGB(239, 239, 236), 0.44), At: 0.7}, {Color: tk.Gray(ui.RGB(233, 233, 230), 0.47), At: 1},
 				}}).
-				InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
-				Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.18)).
-				Shadow(0, 2, 0, 0, ui.RGB(210, 210, 206)).
-				Shadow(0, 2.5, 1, 0, ui.RGBA(0, 0, 0, 0.125)).
-				Shadow(0, 4, 8, -3, ui.RGBA(0, 0, 0, 0.16))
+				InsetShadow(0, 1, 0, 0, tk.Rim(1)).
+				Shadow(0, 0, 0, 0.5, tk.Cast(0.18)).
+				Shadow(0, 2, 0, 0, tk.Gray(ui.RGB(210, 210, 206), 0.2)).
+				Shadow(0, 2.5, 1, 0, tk.Cast(0.125)).
+				Shadow(0, 4, 8, -3, tk.Cast(0.16))
 			return l.Draw(func(p *ui.Painter, r ui.Rect) {
 				// The grip: fine ridges across the lever.
 				for i := float32(0); i < 4; i++ {
 					if stripes > 0 {
 						x := r.X + r.W/2 - 4.5 + i*3
-						p.Line(x, r.Y+5, x, r.Y+r.H-5, 1, ui.RGBA(0, 0, 0, 0.12))
+						p.Line(x, r.Y+5, x, r.Y+r.H-5, 1, tk.Cast(0.12))
 					} else {
 						y := r.Y + r.H/2 - 4.5 + i*3
-						p.Line(r.X+5, y, r.X+r.W-5, y, 1, ui.RGBA(0, 0, 0, 0.12))
+						p.Line(r.X+5, y, r.X+r.W-5, y, 1, tk.Cast(0.12))
 					}
 				}
 			})
 		}
 		stop := func(i int, s ui.Element) {
 			chosen := i == *selected
-			col, tick := ui.RGB(138, 137, 132), ui.RGB(181, 180, 175)
+			col, tick := tk.Gray(ui.RGB(138, 137, 132), 0.70), tk.Gray(ui.RGB(181, 180, 175), 0.50)
 			if chosen {
 				col, tick = tk.Ink, tk.KeyInk
 			}
@@ -255,7 +255,7 @@ func Knob(c *ui.Context, label string, value *float64) ui.Element {
 				if i%9 == 0 {
 					w = 2
 				}
-				col := ui.RGB(154, 154, 150)
+				col := tk.Gray(ui.RGB(154, 154, 150), 0.46)
 				if i <= lit {
 					col = tk.KeyLamp
 				}
@@ -265,9 +265,9 @@ func Knob(c *ui.Context, label string, value *float64) ui.Element {
 		dial.Children(func() {
 			ui.Box(c).Absolute().Top(12).Left(12).Size(48, 48).Radius(999).
 				RadialGradient(ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.3}, Stops: []ui.GradientStop{
-					{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(243, 243, 242), At: 0.7},
+					{Color: tk.Gray(ui.RGB(255, 255, 255), 0.45), At: 0}, {Color: tk.Gray(ui.RGB(243, 243, 242), 0.37), At: 0.7},
 				}}).
-				Shadow(0, 0, 0, 2, ui.RGB(44, 44, 43)).
+				Shadow(0, 0, 0, 2, tk.Gray(ui.RGB(44, 44, 43), 0.12)).
 				Shadow(0.5, 1.5, 1.5, 0, shade(tk, 0.18)).
 				Shadow(1, 3, 5, 0, shade(tk, 0.11)).
 				Shadow(2, 5, 9, -3, shade(tk, 0.11)).
@@ -275,11 +275,11 @@ func Knob(c *ui.Context, label string, value *float64) ui.Element {
 					x, y := polar(r.X+r.W/2, r.Y+r.H/2, 15.5, share*270-135)
 					dot := ui.Rect{X: x - 2.1, Y: y - 2.1, W: 4.2, H: 4.2}
 					p.Shadow(dot, 2.1, 0, 0, 2, 0, tk.KeyFace.Alpha(0.55))
-					p.Fill(dot, tk.KeyFace, 2.1)
+					p.Fill(dot, tk.Pick(tk.KeyFace, tk.KeyInk), 2.1)
 				})
 		})
 		ui.Text(c, fmt.Sprintf("%.0f", *value)).FontSize(15).FontWeight(300).FontFeatures("tnum").
-			Padding(2, 0).TextShadow(0, 1, 0, ui.RGB(255, 255, 255))
+			Padding(2, 0).TextShadow(0, 1, 0, tk.Emboss(1))
 		Label(c, label)
 	})
 	return dial
@@ -324,7 +324,7 @@ func ModeDial(c *ui.Context, label string, stops []string, selected *int, sweep 
 		}
 		dial.Draw(func(p *ui.Painter, r ui.Rect) {
 			// The printed scale: a tick every 6 degrees across the sweep.
-			ink := ui.RGB(106, 105, 100)
+			ink := tk.Gray(ui.RGB(106, 105, 100), 0.70)
 			for d := -sweep/2 - 3; d <= sweep/2+3; d += 6 {
 				ray(p, r.X+cx, r.Y+cy, 99, 105, d, 1.1, ink)
 			}
@@ -334,28 +334,28 @@ func ModeDial(c *ui.Context, label string, stops []string, selected *int, sweep 
 			// shadow and the light on its cap stay put, as on a real knob
 			// under a lamp; only the knurling and the pointer turn.
 			ui.Box(c).Absolute().Left(cx-40).Top(cy-43).Size(80, 80).Radius(999).PassThrough().
-				Shadow(0, 3, 0, 0, ui.RGB(196, 195, 190)).
-				Shadow(0, 3, 0, 0.5, ui.RGBA(0, 0, 0, 0.1)).
+				Shadow(0, 3, 0, 0, tk.Gray(ui.RGB(196, 195, 190), 0.17)).
+				Shadow(0, 3, 0, 0.5, tk.Cast(0.1)).
 				Shadow(0.5, 4, 2, 0, shade(tk, 0.18)).
 				Shadow(1, 8, 14, -3, shade(tk, 0.16)).
-				Background(ui.RGB(217, 216, 211)).
+				Background(tk.Gray(ui.RGB(217, 216, 211), 0.33)).
 				Draw(func(p *ui.Painter, r ui.Rect) {
 					kx, ky := r.X+r.W/2, r.Y+r.H/2
 					for d := float32(0); d < 360; d += 4 {
-						ray(p, kx, ky, 36, 40, d+turn, 1.2, ui.RGB(200, 199, 194))
+						ray(p, kx, ky, 36, 40, d+turn, 1.2, tk.Gray(ui.RGB(200, 199, 194), 0.24))
 					}
 				}).
 				Children(func() {
 					ui.Box(c).Absolute().Left(4).Top(4).Size(72, 72).Radius(999).PassThrough().
 						RadialGradient(ui.RadialGradient{Center: ui.Point{X: 0.35, Y: 0.25}, Stops: []ui.GradientStop{
-							{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(233, 232, 228), At: 0.6}, {Color: ui.RGB(220, 219, 214), At: 1},
+							{Color: tk.Gray(ui.RGB(255, 255, 255), 0.47), At: 0}, {Color: tk.Gray(ui.RGB(233, 232, 228), 0.39), At: 0.6}, {Color: tk.Gray(ui.RGB(220, 219, 214), 0.35), At: 1},
 						}}).
-						InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
+						InsetShadow(0, 1, 0, 0, tk.Rim(1)).
 						Draw(func(p *ui.Painter, r ui.Rect) {
 							// The pointer, from 13 to 29 DIPs out, at the dial's angle.
 							x0, y0 := polar(r.X+r.W/2, r.Y+r.H/2, 13.5, turn)
 							x1, y1 := polar(r.X+r.W/2, r.Y+r.H/2, 27.5, turn)
-							p.StrokePath((&ui.Path{}).MoveTo(x0, y0).LineTo(x1, y1), 3, tk.KeyFace)
+							p.StrokePath((&ui.Path{}).MoveTo(x0, y0).LineTo(x1, y1), 3, tk.Pick(tk.KeyFace, tk.KeyInk))
 						})
 				})
 			for i, s := range stops {
@@ -366,14 +366,14 @@ func ModeDial(c *ui.Context, label string, stops []string, selected *int, sweep 
 				st.Absolute().Left(x).Top(y).Height(20).PaddingX(5).Radius(10).
 					TranslatePercent(-50, -50).Center().Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace)
 				if chosen {
-					st.Background(tk.KeyFace).Shadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.6))
+					st.Background(tk.KeyFace).Shadow(0, 1, 0, 0, tk.Emboss(0.6))
 				}
 				st.Children(func() {
 					t := printed(ui.Text(c, strings.ToUpper(s)), 8)
 					if chosen {
 						t.TextColor(tk.OnKey)
 					} else {
-						t.TextColor(legendInk)
+						t.TextColor(legendInk(tk))
 					}
 				})
 			}
@@ -428,12 +428,12 @@ func DPad(c *ui.Context, label string) rune {
 	focused := rune(0)
 	ui.Box(c).Size(122, 122).Radius(999).Padding(10).
 		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: ui.RGB(230, 230, 226), At: 0}, {Color: ui.RGB(241, 241, 238), At: 0.6}, {Color: ui.RGB(245, 245, 243), At: 1},
+			{Color: tk.Gray(ui.RGB(230, 230, 226), 0.16), At: 0}, {Color: tk.Gray(ui.RGB(241, 241, 238), 0.19), At: 0.6}, {Color: tk.Gray(ui.RGB(245, 245, 243), 0.205), At: 1},
 		}}).
-		InsetShadow(0, 1.5, 3, 0, ui.RGBA(0, 0, 0, 0.18)).
-		InsetShadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.11)).
-		Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
-		Shadow(0, -0.5, 0, 0, ui.RGBA(0, 0, 0, 0.055)).
+		InsetShadow(0, 1.5, 3, 0, tk.Cast(0.18)).
+		InsetShadow(0, 0, 0, 0.5, tk.Cast(0.11)).
+		Shadow(0, 1, 0, 0, tk.Emboss(1)).
+		Shadow(0, -0.5, 0, 0, tk.Cast(0.055)).
 		Role(ui.RoleGroup).Label(label).
 		Children(func() {
 			grid := ui.Grid(c).Columns(3).Size(span, span)
@@ -488,7 +488,7 @@ func DPad(c *ui.Context, label string) rune {
 				// The shadow the cap casts on the well, down and to the right
 				// of the light, then its black side wall.
 				for _, sh := range []struct{ dx, dy, a float32 }{{1.5, 4, 0.08}, {1, 3, 0.1}, {0.5, 2, 0.14}, {0, 0.5, 0.4}} {
-					p.FillPath(crossPath(r.X+sh.dx, r.Y+sh.dy, span), tk.Shade.Alpha(sh.a))
+					p.FillPath(crossPath(r.X+sh.dx, r.Y+sh.dy, span), shade(tk, sh.a))
 				}
 				p.FillPath(crossPath(r.X, r.Y, span), ui.RGB(10, 10, 10))
 				p.Transform(ui.Translation(0, -lift), 0, 0, func() {
@@ -496,7 +496,7 @@ func DPad(c *ui.Context, label string) rune {
 						p.Transform(ui.Scaling(1, stretch), cx, cy, func() {
 							cap := crossPath(r.X, r.Y, span)
 							p.FillPathGradient(cap, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-								{Color: ui.RGB(58, 58, 56), At: 0}, {Color: ui.RGB(38, 38, 37), At: 0.5}, {Color: ui.RGB(28, 28, 27), At: 1},
+								{Color: tk.Gray(ui.RGB(58, 58, 56), 0.42), At: 0}, {Color: tk.Gray(ui.RGB(38, 38, 37), 0.36), At: 0.5}, {Color: tk.Gray(ui.RGB(28, 28, 27), 0.32), At: 1},
 							}})
 							// The pressed end in shade.
 							if shadeDir >= 0 {
@@ -516,13 +516,13 @@ func DPad(c *ui.Context, label string) rune {
 							rad := float32(arm) * 0.27
 							dish := (&ui.Path{}).Circle(cx, cy, rad)
 							p.FillPath((&ui.Path{}).Circle(cx, cy+0.5, rad), ui.RGBA(255, 255, 255, 0.12))
-							p.FillPathGradient(dish, ui.LinearGradient{Angle: 180, From: ui.RGB(20, 20, 19), To: ui.RGB(43, 43, 41)})
+							p.FillPathGradient(dish, ui.LinearGradient{Angle: 180, From: tk.Gray(ui.RGB(20, 20, 19), 0.25), To: tk.Gray(ui.RGB(43, 43, 41), 0.36)})
 							p.ClipPath(dish, func() {
 								p.StrokePath((&ui.Path{}).Circle(cx, cy+1, rad+0.8), 2.2, ui.RGBA(0, 0, 0, 0.5))
 							})
 							// An arrow engraved near the end of each arm.
 							arrow := func(d rune, tx, ty, deg float32) {
-								col := ui.RGB(14, 14, 13)
+								col := tk.Gray(ui.RGB(14, 14, 13), 0.17)
 								if focused == d {
 									col = tk.KeyGlow
 								}

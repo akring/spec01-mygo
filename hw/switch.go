@@ -38,8 +38,8 @@ func SwitchControl(c *ui.Context, on *bool) ui.Element {
 			InsetShadow(0, 0, 0, 1, ui.RGBA(0, 0, 0, 0.035))
 	} else {
 		sw.Background(tk.WellDark).
-			InsetShadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.1)).
-			InsetShadow(0, 0, 0, 1, ui.RGBA(0, 0, 0, 0.03))
+			InsetShadow(0, 1, 3, 0, tk.Cast(0.1)).
+			InsetShadow(0, 0, 0, 1, tk.Cast(0.03))
 	}
 	// Dragged, the thumb follows the pointer and settles on whichever side
 	// is nearer when let go, over the toggle the release would make.
@@ -72,11 +72,11 @@ func SwitchControl(c *ui.Context, on *bool) ui.Element {
 	}
 	sw.Children(func() {
 		ui.Box(c).Size(22, 22).Radius(999).Translate(x, 0).
-			LinearGradient(ui.LinearGradient{Angle: 180, From: ui.RGB(255, 255, 255), To: ui.RGB(242, 242, 241)}).
+			LinearGradient(ui.LinearGradient{Angle: 180, From: tk.Gray(ui.RGB(255, 255, 255), 0.58), To: tk.Gray(ui.RGB(242, 242, 241), 0.48)}).
 			Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.07)).
-			Shadow(0, 1, 1.5, 0, ui.RGBA(0, 0, 0, 0.16)).
-			Shadow(0, 2, 4, -1, ui.RGBA(0, 0, 0, 0.11)).
-			Shadow(0, 4, 8, -4, ui.RGBA(0, 0, 0, 0.125))
+			Shadow(0, 1, 1.5, 0, tk.Cast(0.16)).
+			Shadow(0, 2, 4, -1, tk.Cast(0.11)).
+			Shadow(0, 4, 8, -4, tk.Cast(0.125))
 	})
 	return sw
 }

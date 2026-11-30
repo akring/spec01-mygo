@@ -48,11 +48,22 @@ func view(c *ui.Context) {
 
 浮层组件另有静态版本（`DialogPanel`、`PopoverPanel`、`DrawerPanel`、`ToastCard`、`ProfileCardPlate`），可以直接嵌在页面里。
 
-暂不支持暗色模式（原版也只有浅色）。
+## 暗色模式
+
+![](./.github/gallery-dark.png)
+
+默认跟随系统。暗色是同一台机器的黑色版：石墨机身、深灰按键，屏幕和孔仍是黑的，LCD 仍是灰底黑字但更暗；主色会相应提亮，默认的黑色主键变成米白色。原版只有浅色，这套配色是本移植自己定的。
+
+```go
+cfg.SetAppearance(theme.Dark)  // 强制暗色；theme.Light 强制浅色，theme.System 跟随系统（默认）
+ui.Themed(c, cfg.DarkTheme())  // 只让一部分内容用暗色
+```
+
+`mygo.Theme.SetSource` 改变整个 app 的外观，皮肤会跟着变，标题栏也一致。自绘内容用 `theme.TokensOf(c)` 的 token；成对的颜色用 `tk.Gray`、`tk.Pick`，光影用 `tk.Emboss`、`tk.Rim`、`tk.Cast`，它们在浅色下原样返回。窗口背景可设为 `light-dark(#eeeeec, #242423)`，避免启动时闪一下。
 
 ## 开发
 
-`examples/demo` 是检查用的演示 app：按分类列出全部组件，每张卡片写明检查要点并实时显示状态，可切换主色和静音。
+`examples/demo` 是检查用的演示 app：按分类列出全部组件，每张卡片写明检查要点并实时显示状态，可切换主色、外观和静音。
 
 ```sh
 go test ./...
@@ -63,7 +74,8 @@ go run ./examples/demo -snapshot out -width 402 -height 1600  # 导出手机宽�
 go run ./examples/gallery                                   # 示例窗口，顶部导航切换页面
 go run ./examples/gallery -page controls -snapshot out.png  # 导出某一页的截图
 go run ./examples/gallery -orange                           # 橙红主色
-SNAP_DIR=/tmp go test ./hw/                                  # 测试，并导出浮层打开时的截图
+go run ./examples/gallery -dark                             # 暗色
+SNAP_DIR=/tmp go test ./hw/                                  # 测试，并导出浮层打开时的截图（SNAP_DARK=1 为暗色）
 ```
 
 ## 许可

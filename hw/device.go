@@ -29,11 +29,11 @@ func Device(c *ui.Context, p DeviceProps, body func()) ui.Element {
 		p.Width = 400
 	}
 	return ui.Column(c).Width(p.Width).Gap(14).Padding(14, 16, 18, 16).Radius(16).Role(ui.RoleGroup).Label(p.Name).
-		LinearGradient(ui.LinearGradient{Angle: 180, From: ui.Hex("#f5f5f2"), To: ui.Hex("#ecece8")}).
-		InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
-		InsetShadow(0, -1, 0, 0, ui.RGBA(0, 0, 0, 0.05)).
+		LinearGradient(ui.LinearGradient{Angle: 180, From: tk.Gray(ui.Hex("#f5f5f2"), 0.345), To: tk.Gray(ui.Hex("#ecece8"), 0.305)}).
+		InsetShadow(0, 1, 0, 0, tk.Rim(1)).
+		InsetShadow(0, -1, 0, 0, tk.Cast(0.05)).
 		Shadow(0, 0, 0, 1, shade(tk, 0.13)).
-		Shadow(0, 3, 0, 0, ui.Hex("#d7d7d2")).
+		Shadow(0, 3, 0, 0, tk.Gray(ui.Hex("#d7d7d2"), 0.18)).
 		Shadow(0, 3, 0, 1, shade(tk, 0.12)).
 		Shadow(1, 5, 3, 0, shade(tk, 0.1)).
 		Shadow(3, 10, 10, 0, shade(tk, 0.1)).
@@ -60,7 +60,7 @@ func DevicePlate(c *ui.Context, model, name string, on bool) ui.Element {
 // above it.
 func DeviceSection(c *ui.Context, title string, body func()) ui.Element {
 	return ui.Column(c).Gap(12).Children(func() {
-		printed(ui.Text(c, strings.ToUpper(title)), 7).TextColor(ui.Hex("#8f8e89"))
+		printed(ui.Text(c, strings.ToUpper(title)), 7).TextColor(theme.TokensOf(c).Gray(ui.Hex("#8f8e89"), 0.68))
 		body()
 	})
 }

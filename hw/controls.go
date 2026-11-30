@@ -15,7 +15,7 @@ func glass(e ui.Element, tk *theme.Tokens) ui.Element {
 		InsetShadow(0, 0, 10, 2, ui.RGBA(255, 255, 255, 0.07)).
 		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.08)).
 		InsetShadow(0, -1, 0, 0, ui.RGBA(0, 0, 0, 0.54)).
-		Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
+		Shadow(0, 1, 0, 0, tk.Emboss(1)).
 		Shadow(0, 2, 6, -2, ui.RGBA(0, 0, 0, 0.224)).
 		TextColor(tk.GlassText).CaretColor(tk.KeyGlow).
 		SelectionColor(tk.KeyGlow.Alpha(0.3)).PlaceholderColor(ui.RGBA(244, 244, 240, 0.4)).
@@ -111,7 +111,7 @@ func OTP(c *ui.Context, label string, code *string, length int) ui.Element {
 							slot.Children(func() {
 								if i < len(chars) {
 									ui.Text(c, string(chars[i])).FontSize(14).
-										TextShadow(0, 1, 0, ui.RGBA(255, 255, 255, 0.8))
+										TextShadow(0, 1, 0, tk.Pick(ui.RGBA(255, 255, 255, 0.8), ui.Transparent))
 								}
 							})
 						}
@@ -145,7 +145,7 @@ func Toggle(c *ui.Context, label string, icon *ui.SVG, on *bool) ui.Element {
 		} else {
 			printed(ui.Text(c, strings.ToUpper(label)), 10)
 		}
-		lamp(c, tk, *on, tk.KeyLamp).Absolute().Top(6).Right(6)
+		keyLamp(c, tk, *on).Absolute().Top(6).Right(6)
 	})
 }
 
@@ -189,7 +189,7 @@ func RadioGroup(c *ui.Context, label string, options []string, selected *int) ui
 					if i == *selected {
 						d.Background(tk.KeyLamp).Shadow(0, 0, 4, 1, tk.KeyLamp.Alpha(0.5))
 					} else {
-						d.Background(tk.LED)
+						d.Background(tk.KeyLED)
 					}
 					printed(ui.Text(c, strings.ToUpper(o)), 8).TextColor(tk.Ink).Margin(10, 0, 0, 0)
 				})
@@ -200,8 +200,8 @@ func RadioGroup(c *ui.Context, label string, options []string, selected *int) ui
 
 // sectionRule styles e as a section of an accordion: printed hairlines
 // above it, with an emboss.
-func sectionRule(e ui.Element, last bool) ui.Element {
-	e.BorderWidth(1, 0, 0, 0).BorderColor(ui.RGBA(0, 0, 0, 0.08)).InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.8))
+func sectionRule(e ui.Element, tk *theme.Tokens, last bool) ui.Element {
+	e.BorderWidth(1, 0, 0, 0).BorderColor(tk.Gray(ui.RGBA(0, 0, 0, 0.08), 0.15)).InsetShadow(0, 1, 0, 0, tk.Emboss(0.8))
 	if last {
 		e.BorderWidth(1, 0, 1, 0)
 	}
@@ -245,19 +245,19 @@ func section(c *ui.Context, number, title string, item ui.CollapsibleParts, body
 	if tr.Clicked() {
 		tick()
 	}
-	sectionRule(tr, last && item.Progress() == 0)
+	sectionRule(tr, tk, last && item.Progress() == 0)
 	tr.FillWidth().Height(46).Padding(0, 4, 0, 2).Gap(14).AlignItems(ui.Center).
 		Cursor(ui.CursorPointer).FocusRingOffset(-2).FocusRingColor(tk.KeyFace).Children(func() {
 		if number != "" {
-			printed(ui.Text(c, number), 9).TextColor(ui.RGB(168, 167, 162))
+			printed(ui.Text(c, number), 9).TextColor(tk.Gray(ui.RGB(168, 167, 162), 0.62))
 		}
 		printed(ui.Text(c, strings.ToUpper(title)), 9).TextColor(tk.Ink).Grow(1)
 		lamp(c, tk, item.Progress() > 0.5, tk.KeyLamp)
 	})
 	item.Panel(func() {
 		well(ui.Column(c).FillWidth().Padding(14, 16).Margin(0, 0, 14, 0).Radius(10), tk).
-			Background(ui.RGB(237, 237, 235)).Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
-			TextColor(ui.RGB(95, 94, 89)).Children(body)
+			Background(tk.Gray(ui.RGB(237, 237, 235), 0.225)).Shadow(0, 1, 0, 0, tk.Emboss(1)).
+			TextColor(tk.Gray(ui.RGB(95, 94, 89), 0.78)).Children(body)
 	})
 	return tr
 }

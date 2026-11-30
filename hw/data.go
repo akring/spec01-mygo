@@ -30,12 +30,12 @@ func Select(c *ui.Context, label string, options []string, selected *int) ui.Ele
 		w = ui.Box(c).FillWidth().Height(height).Radius(14).Focusable().Role(ui.RoleListBox).Label(label).
 			Cursor(ui.CursorResizeNS).FocusRingColor(tk.KeyFace).Clip().
 			LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-				{Color: ui.RGB(226, 225, 221), At: 0}, {Color: ui.RGB(236, 235, 232), At: 0.3},
-				{Color: ui.RGB(236, 235, 232), At: 0.7}, {Color: ui.RGB(226, 225, 221), At: 1},
+				{Color: tk.Gray(ui.RGB(226, 225, 221), 0.17), At: 0}, {Color: tk.Gray(ui.RGB(236, 235, 232), 0.235), At: 0.3},
+				{Color: tk.Gray(ui.RGB(236, 235, 232), 0.235), At: 0.7}, {Color: tk.Gray(ui.RGB(226, 225, 221), 0.17), At: 1},
 			}}).
-			InsetShadow(0, 2, 4, 0, ui.RGBA(0, 0, 0, 0.11)).
-			InsetShadow(0, 0, 0, 1, ui.RGBA(0, 0, 0, 0.043)).
-			Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255))
+			InsetShadow(0, 2, 4, 0, tk.Cast(0.11)).
+			InsetShadow(0, 0, 0, 1, tk.Cast(0.043)).
+			Shadow(0, 1, 0, 0, tk.Emboss(1))
 		// Dragged up and down, by the wheel or by an option on it, the rows
 		// follow the pointer, choosing the one between the marks as they
 		// pass, and settle on it when let go. An option holds the press, so
@@ -84,8 +84,8 @@ func Select(c *ui.Context, label string, options []string, selected *int) ui.Ele
 			// Ridges along the sides.
 			for i := 0; i < 12; i++ {
 				yy := r.Y + 10 + float32(i)*12.5
-				p.Fill(ui.Rect{X: r.X + 1, Y: yy, W: 2, H: 1}, ui.RGBA(0, 0, 0, 0.12), 0)
-				p.Fill(ui.Rect{X: r.X + r.W - 3, Y: yy, W: 2, H: 1}, ui.RGBA(0, 0, 0, 0.12), 0)
+				p.Fill(ui.Rect{X: r.X + 1, Y: yy, W: 2, H: 1}, tk.Cast(0.12), 0)
+				p.Fill(ui.Rect{X: r.X + r.W - 3, Y: yy, W: 2, H: 1}, tk.Cast(0.12), 0)
 			}
 		})
 		*holding = false
@@ -102,7 +102,7 @@ func Select(c *ui.Context, label string, options []string, selected *int) ui.Ele
 				if i == *selected {
 					b.TextColor(tk.KeyInk).FontWeight(600)
 				} else {
-					b.TextColor(ui.RGB(138, 137, 132)).FontWeight(500).Opacity(1 - 0.75*d)
+					b.TextColor(tk.Gray(ui.RGB(138, 137, 132), 0.68)).FontWeight(500).Opacity(1 - 0.75*d)
 				}
 				*holding = *holding || held(b)
 				// The release that ends a drag is no choice.
@@ -145,14 +145,14 @@ func DateSetter(c *ui.Context, label string, date *time.Time) bool {
 		tick()
 	}
 	root.Children(func() {
-		lcd := ui.Column(c).Grow(1).Padding(12, 14).Gap(8).Radius(10).Border(2, ui.RGB(26, 25, 24)).
+		lcd := ui.Column(c).Grow(1).Padding(12, 14).Gap(8).Radius(10).Border(2, tk.Gray(ui.RGB(26, 25, 24), 0.11)).
 			RadialGradient(ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0}, Stops: []ui.GradientStop{
-				{Color: ui.RGB(18, 18, 17), At: 0.5}, {Color: ui.RGB(28, 28, 27), At: 0.8}, {Color: ui.RGB(38, 38, 36), At: 1},
+				{Color: tk.Gray(ui.RGB(18, 18, 17), 0.14), At: 0.5}, {Color: tk.Gray(ui.RGB(28, 28, 27), 0.165), At: 0.8}, {Color: tk.Gray(ui.RGB(38, 38, 36), 0.195), At: 1},
 			}}).
 			InsetShadow(0, 0, 0, 1, ui.RGBA(255, 255, 255, 0.04)).
 			InsetShadow(0, 0, 12, 2, ui.RGBA(255, 255, 255, 0.05)).
 			InsetShadow(0, -1, 0, 0, ui.RGBA(0, 0, 0, 0.54)).
-			Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
+			Shadow(0, 1, 0, 0, tk.Emboss(1)).
 			Shadow(0, 2, 6, -2, ui.RGBA(0, 0, 0, 0.224)).
 			TextColor(ui.RGB(242, 242, 238)).TextShadow(0, 0, 6, ui.RGBA(255, 255, 255, 0.3))
 		lcd.Children(func() {
@@ -207,14 +207,14 @@ func DateSetter(c *ui.Context, label string, date *time.Time) bool {
 		jog := ui.Box(c).Size(112, 112).Radius(999).Center().Focusable().Role(ui.RoleSlider).
 			Label(label).FocusRingColor(tk.KeyFace).Cursor(ui.CursorGrab).
 			RadialGradient(ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.3}, Stops: []ui.GradientStop{
-				{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(239, 239, 236), At: 0.65}, {Color: ui.RGB(226, 226, 222), At: 1},
+				{Color: tk.Gray(ui.RGB(255, 255, 255), 0.46), At: 0}, {Color: tk.Gray(ui.RGB(239, 239, 236), 0.40), At: 0.65}, {Color: tk.Gray(ui.RGB(226, 226, 222), 0.35), At: 1},
 			}}).
-			InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
-			InsetShadow(0, -2, 4, 0, ui.RGBA(0, 0, 0, 0.07)).
-			Shadow(0, 0, 0, 1, ui.RGBA(0, 0, 0, 0.055)).
+			InsetShadow(0, 1, 0, 0, tk.Rim(1)).
+			InsetShadow(0, -2, 4, 0, tk.Cast(0.07)).
+			Shadow(0, 0, 0, 1, tk.Cast(0.055)).
 			Shadow(0, 3, 0, 0, tk.LightEdge).
-			Shadow(0, 4, 2, 0, ui.RGBA(0, 0, 0, 0.07)).
-			Shadow(0, 16, 22, -8, ui.RGBA(0, 0, 0, 0.27))
+			Shadow(0, 4, 2, 0, tk.Cast(0.07)).
+			Shadow(0, 16, 22, -8, tk.Cast(0.27))
 		turn := ui.Local(jog, "turn", func() float32 { return 0 })
 		rest := ui.Local(jog, "rest", func() float32 { return 0 })
 		if dx, dy, ok := jog.Dragged(); ok {
@@ -244,7 +244,7 @@ func DateSetter(c *ui.Context, label string, date *time.Time) bool {
 		jog.Draw(func(p *ui.Painter, r ui.Rect) {
 			cx, cy := r.X+r.W/2, r.Y+r.H/2
 			for a := float32(0); a < 360; a += 6 {
-				ray(p, cx, cy, 36, 49, a+spin, 1.2, ui.RGBA(0, 0, 0, 0.1))
+				ray(p, cx, cy, 36, 49, a+spin, 1.2, tk.Cast(0.1))
 			}
 		})
 		jog.Children(func() {
@@ -310,8 +310,8 @@ func ItemList(c *ui.Context, label string, columns []ListColumn, rows int, cell 
 		}}).
 		InsetShadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.22)).
 		InsetShadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.15)).
-		Shadow(0, 0, 0, 4, ui.RGB(242, 242, 240)).
-		Shadow(0, 0, 0, 4.5, ui.RGBA(0, 0, 0, 0.055)).
+		Shadow(0, 0, 0, 4, tk.Gray(ui.RGB(242, 242, 240), 0.36)).
+		Shadow(0, 0, 0, 4.5, tk.Cast(0.055)).
 		TextColor(tk.LCDPrint).
 		Children(func() {
 			line(ui.Row(c).Height(24).BorderWidth(0, 0, 1, 0).BorderColor(tk.LCDPrint.Alpha(0.22)).BorderStyle(ui.BorderDashed), func(i int) {
@@ -324,9 +324,9 @@ func ItemList(c *ui.Context, label string, columns []ListColumn, rows int, cell 
 					b := ui.ButtonBase(c).Height(32).Radius(3).Role(ui.RoleOption).AccessSelected(chosen).
 						FocusRingOffset(-2).FocusRingColor(tk.KeyFace).Cursor(ui.CursorPointer)
 					if chosen {
-						b.TextColor(tk.KeyInk).FontWeight(600).Children(func() {
-							ui.Box(c).Absolute().Left(4).Top(15.25).Size(12, 1.5).Background(tk.KeyInk)
-							ui.Box(c).Absolute().Right(4).Top(15.25).Size(12, 1.5).Background(tk.KeyInk)
+						b.TextColor(tk.LCDInk).FontWeight(600).Children(func() {
+							ui.Box(c).Absolute().Left(4).Top(15.25).Size(12, 1.5).Background(tk.LCDInk)
+							ui.Box(c).Absolute().Right(4).Top(15.25).Size(12, 1.5).Background(tk.LCDInk)
 							if progress >= 0 {
 								ui.Box(c).Absolute().Left(20).Top(3).Bottom(3).Radius(1.5).
 									WidthPercent(max(0, min(1, progress)) * 90).Background(tk.LCDPrint.Alpha(0.07))
@@ -437,15 +437,16 @@ func highlight(line string) []ui.Span {
 // ScrollArea is a scrolling panel with its own slim scrollbar in the key
 // color, height tall, which body fills.
 func ScrollArea(c *ui.Context, height float32, body func()) ui.Element {
-	return ui.Scroll(c).FillWidth().Height(height).Radius(4).Background(ui.RGB(247, 246, 243)).
-		InsetShadow(0, 0, 0, 1, ui.RGB(201, 201, 197)).Scrollbars(true).
+	tk := theme.TokensOf(c)
+	return ui.Scroll(c).FillWidth().Height(height).Radius(4).Background(tk.Gray(ui.RGB(247, 246, 243), 0.22)).
+		InsetShadow(0, 0, 0, 1, tk.Gray(ui.RGB(201, 201, 197), 0.36)).Scrollbars(true).
 		ScrollbarStyle(ui.ScrollbarStyle{TrackWidth: 10, ThumbWidth: 4, MinLength: 24}).
 		Children(body)
 }
 
 // ScrollRow is a line of a ScrollArea, ruled under.
 func ScrollRow(c *ui.Context, text string) ui.Element {
-	return ui.Text(c, text).FillWidth().Padding(8, 12).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGB(207, 207, 203))
+	return ui.Text(c, text).FillWidth().Padding(8, 12).BorderWidth(0, 0, 1, 0).BorderColor(theme.TokensOf(c).Gray(ui.RGB(207, 207, 203), 0.33))
 }
 
 // Resizable splits two panels by a handle dragged across, or stepped with
@@ -456,7 +457,7 @@ func Resizable(c *ui.Context, split *float32, first, second func()) ui.Element {
 	*split = max(0.2, min(0.8, *split))
 	panel := func(share float32, body func()) {
 		well(ui.Column(c).Grow(share).Basis(0).Height(82).Radius(10).Center(), tk).
-			TextColor(ui.RGB(95, 94, 89)).Children(body)
+			TextColor(tk.Gray(ui.RGB(95, 94, 89), 0.78)).Children(body)
 	}
 	var row ui.Element
 	ui.Column(c).FillWidth().Padding(14, 0, 0, 0).Children(func() {
@@ -464,9 +465,9 @@ func Resizable(c *ui.Context, split *float32, first, second func()) ui.Element {
 			for i := 0; i <= 26; i++ {
 				x := r.X + r.W*float32(i)/26
 				x = max(r.X+0.5, min(r.X+r.W-0.5, x))
-				h, col := float32(4), ui.RGB(169, 167, 161)
+				h, col := float32(4), tk.Gray(ui.RGB(169, 167, 161), 0.46)
 				if i%5 == 0 {
-					h, col = 8, ui.RGB(29, 29, 28)
+					h, col = 8, tk.Gray(ui.RGB(29, 29, 28), 0.78)
 				}
 				p.Line(x, r.Y+r.H-h, x, r.Y+r.H, 1, col)
 			}
@@ -492,16 +493,16 @@ func Resizable(c *ui.Context, split *float32, first, second func()) ui.Element {
 				*split = min(0.8, *split+0.05)
 			}
 			h.Children(func() {
-				ui.Box(c).Absolute().Left(5).Top(6).Bottom(6).Width(2).Radius(2).Background(ui.RGB(28, 28, 27)).
+				ui.Box(c).Absolute().Left(5).Top(6).Bottom(6).Width(2).Radius(2).Background(tk.Gray(ui.RGB(28, 28, 27), 0.13)).
 					InsetShadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.54))
 				ui.Box(c).Absolute().Left(3).Top(24).Size(6, 34).Radius(1.5).
-					LinearGradient(ui.LinearGradient{Angle: 0, From: ui.RGB(255, 255, 255), To: ui.RGB(240, 240, 238)}).
-					Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.16)).
-					Shadow(0, 1, 1.5, 0, ui.RGBA(0, 0, 0, 0.145)).
-					Shadow(0, 3, 6, -2, ui.RGBA(0, 0, 0, 0.16)).
+					LinearGradient(ui.LinearGradient{Angle: 0, From: tk.Gray(ui.RGB(255, 255, 255), 0.46), To: tk.Gray(ui.RGB(240, 240, 238), 0.52)}).
+					Shadow(0, 0, 0, 0.5, tk.Cast(0.16)).
+					Shadow(0, 1, 1.5, 0, tk.Cast(0.145)).
+					Shadow(0, 3, 6, -2, tk.Cast(0.16)).
 					Draw(func(p *ui.Painter, r ui.Rect) {
 						for y := r.Y + 4; y < r.Y+r.H-4; y += 5 {
-							p.Fill(ui.Rect{X: r.X + 1, Y: y, W: r.W - 2, H: 1}, ui.RGBA(0, 0, 0, 0.14), 0)
+							p.Fill(ui.Rect{X: r.X + 1, Y: y, W: r.W - 2, H: 1}, tk.Cast(0.14), 0)
 						}
 					})
 			})

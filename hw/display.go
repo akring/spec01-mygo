@@ -34,7 +34,7 @@ func Lcd(c *ui.Context, p LcdProps, body func()) ui.Element {
 		}}).
 		InsetShadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.25)).
 		InsetShadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.15)).
-		Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
+		Shadow(0, 1, 0, 0, tk.Emboss(1)).
 		TextColor(tk.LCDPrint).LetterSpacing(0.48)
 	switch p.Size {
 	case Small:
@@ -130,14 +130,15 @@ func BarGraph(c *ui.Context, values []float32, segments int) ui.Element {
 
 // screen gives e the kit's black screen glass.
 func screen(c *ui.Context, e ui.Element) ui.Element {
+	tk := theme.TokensOf(c)
 	return e.Radius(8).
 		RadialGradient(ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0}, Stops: []ui.GradientStop{
-			{Color: ui.Hex("#121211"), At: 0.5},
-			{Color: ui.Hex("#1c1c1b"), At: 0.8},
-			{Color: ui.Hex("#262624"), At: 1},
+			{Color: tk.Gray(ui.Hex("#121211"), 0.14), At: 0.5},
+			{Color: tk.Gray(ui.Hex("#1c1c1b"), 0.165), At: 0.8},
+			{Color: tk.Gray(ui.Hex("#262624"), 0.195), At: 1},
 		}}).
 		InsetShadow(0, 0, 0, 1, ui.RGBA(255, 255, 255, 0.04)).
-		Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255))
+		Shadow(0, 1, 0, 0, tk.Emboss(1))
 }
 
 // Tone of a badge or an alert.
@@ -167,16 +168,16 @@ func Badge(c *ui.Context, text string, tone BadgeTone) ui.Element {
 	case Alarm:
 		col = tk.Danger
 	default:
-		col, lit = ui.RGB(201, 200, 195), false
+		col, lit = tk.Gray(ui.RGB(201, 200, 195), 0.55), false
 	}
 	return ui.Row(c).Height(22).Padding(0, 10, 0, 7).Gap(8).AlignItems(ui.Center).Radius(4).
-		LinearGradient(ui.LinearGradient{Angle: 180, From: ui.RGB(252, 252, 251), To: ui.RGB(242, 242, 240)}).
-		InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
-		Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.14)).
-		Shadow(0, 1, 0, 0, ui.RGB(225, 225, 221)).
-		Shadow(0, 1.5, 2, 0, ui.RGBA(0, 0, 0, 0.07)).
+		LinearGradient(ui.LinearGradient{Angle: 180, From: tk.Gray(ui.RGB(252, 252, 251), 0.36), To: tk.Gray(ui.RGB(242, 242, 240), 0.33)}).
+		InsetShadow(0, 1, 0, 0, tk.Rim(1)).
+		Shadow(0, 0, 0, 0.5, tk.Cast(0.14)).
+		Shadow(0, 1, 0, 0, tk.Gray(ui.RGB(225, 225, 221), 0.19)).
+		Shadow(0, 1.5, 2, 0, tk.Cast(0.07)).
 		Children(func() {
-			l := ui.Box(c).Size(3, 11).Radius(1).Background(col).Shadow(0, 0, 0, 1, ui.RGBA(255, 255, 255, 0.5))
+			l := ui.Box(c).Size(3, 11).Radius(1).Background(col).Shadow(0, 0, 0, 1, tk.Emboss(0.5))
 			if lit {
 				l.Shadow(0, 0, 6, 1, col.Alpha(0.55))
 			}
@@ -208,9 +209,9 @@ func Card(c *ui.Context, p CardProps, body func()) ui.Element {
 	card := ui.Column(c).FillWidth().Padding(18, 20).Gap(14).Radius(tk.CardRadius).
 		Background(tk.Card).
 		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: ui.RGB(253, 253, 253), At: 0}, {Color: tk.Card, At: 0.45}, {Color: ui.RGB(248, 248, 247), At: 1},
+			{Color: tk.Gray(ui.RGB(253, 253, 253), 0.31), At: 0}, {Color: tk.Card, At: 0.45}, {Color: tk.Gray(ui.RGB(248, 248, 247), 0.29), At: 1},
 		}}).
-		InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
+		InsetShadow(0, 1, 0, 0, tk.Rim(1)).
 		Shadow(0, 0, 0, 1, shade(tk, 0.055))
 	for _, s := range []float32{1, 2, 4, 8} {
 		card.Shadow(s/2, s, s, 0, shade(tk, 0.07))

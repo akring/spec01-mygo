@@ -19,36 +19,44 @@ func floatShadows(e ui.Element, tk *theme.Tokens, a float32) ui.Element {
 // lcdPlate gives e the gray LCD set in a light bezel ring that the kit's
 // menus, toasts and cards float on.
 func lcdPlate(e ui.Element, tk *theme.Tokens, ring float32) ui.Element {
+	if tk.Dark {
+		// Later shadows paint over earlier ones, and these are deep enough
+		// to black out the ring.
+		floatShadows(e, tk, 0.07)
+	}
 	e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
 		{Color: tk.LCDTop, At: 0}, {Color: tk.LCDMid, At: 0.35}, {Color: tk.LCDFoot, At: 1},
 	}}).
 		InsetShadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.22)).
 		InsetShadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.15)).
-		Shadow(0, 0, 0, ring, ui.RGB(242, 242, 240)).
-		Shadow(0, 0.5, 0, ring+1, ui.RGB(221, 221, 221)).
-		Shadow(0, 0, 0, ring+1.5, ui.RGBA(0, 0, 0, 0.055)).
+		Shadow(0, 0, 0, ring, tk.Gray(ui.RGB(242, 242, 240), 0.36)).
+		Shadow(0, 0.5, 0, ring+1, tk.Gray(ui.RGB(221, 221, 221), 0.40)).
+		Shadow(0, 0, 0, ring+1.5, tk.Cast(0.055)).
 		TextColor(tk.LCDPrint)
+	if tk.Dark {
+		return e
+	}
 	return floatShadows(e, tk, 0.07)
 }
 
 // darkScreen gives e the black glass of the kit's screen modules.
-func darkScreen(e ui.Element) ui.Element {
-	return e.Border(2, ui.RGB(26, 25, 24)).
+func darkScreen(e ui.Element, tk *theme.Tokens) ui.Element {
+	return e.Border(2, tk.Gray(ui.RGB(26, 25, 24), 0.11)).
 		RadialGradient(ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0}, Stops: []ui.GradientStop{
-			{Color: ui.RGB(18, 18, 17), At: 0.5}, {Color: ui.RGB(28, 28, 27), At: 0.8}, {Color: ui.RGB(38, 38, 36), At: 1},
+			{Color: tk.Gray(ui.RGB(18, 18, 17), 0.14), At: 0.5}, {Color: tk.Gray(ui.RGB(28, 28, 27), 0.165), At: 0.8}, {Color: tk.Gray(ui.RGB(38, 38, 36), 0.195), At: 1},
 		}}).
 		InsetShadow(0, 0, 0, 1, ui.RGBA(255, 255, 255, 0.04)).
 		InsetShadow(0, 0, 14, 2, ui.RGBA(255, 255, 255, 0.05)).
 		InsetShadow(0, -1, 0, 0, ui.RGBA(0, 0, 0, 0.54)).
-		Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
+		Shadow(0, 1, 0, 0, tk.Emboss(1)).
 		TextColor(ui.RGB(242, 242, 238))
 }
 
 // bezel gives e the light molded body of a screen module.
 func bezel(e ui.Element, tk *theme.Tokens) ui.Element {
-	e.Radius(16).LinearGradient(ui.LinearGradient{Angle: 180, From: ui.RGB(241, 240, 237), To: ui.RGB(228, 227, 223)}).
-		InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
-		InsetShadow(0, -2, 0, 0, ui.RGBA(0, 0, 0, 0.055)).
+	e.Radius(16).LinearGradient(ui.LinearGradient{Angle: 180, From: tk.Gray(ui.RGB(241, 240, 237), 0.37), To: tk.Gray(ui.RGB(228, 227, 223), 0.31)}).
+		InsetShadow(0, 1, 0, 0, tk.Rim(1)).
+		InsetShadow(0, -2, 0, 0, tk.Cast(0.055)).
 		Shadow(0, 0, 0, 1, shade(tk, 0.11))
 	return floatShadows(e, tk, 0.09)
 }
@@ -78,7 +86,7 @@ func DialogPanel(c *ui.Context, p DialogProps) int {
 	}
 	answer := 0
 	bezel(ui.Column(c).FillWidth().Padding(12, 12, 14, 12), tk).Children(func() {
-		darkScreen(ui.Column(c).FillWidth().Radius(9)).Padding(18, 20, 20, 20).Gap(10).Children(func() {
+		darkScreen(ui.Column(c).FillWidth().Radius(9), tk).Padding(18, 20, 20, 20).Gap(10).Children(func() {
 			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Start).Children(func() {
 				ui.Text(c, strings.ToUpper(p.Title)).FontSize(15).LetterSpacing(1.2).Grow(1).Role(ui.RoleHeading).
 					TextShadow(0, 0, 8, ui.RGBA(255, 255, 255, 0.3))
@@ -118,10 +126,11 @@ func DialogPanel(c *ui.Context, p DialogProps) int {
 // backdrop; a click outside or Escape cancels. Either key closes it. It
 // returns 1 when confirmed this frame, -1 when canceled, 0 otherwise.
 func Dialog(c *ui.Context, open *bool, p DialogProps) int {
+	tk := theme.TokensOf(c)
 	openFlagFeel(open)
 	answer := 0
 	ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
-		backdrop.Background(ui.RGBA(239, 239, 235, 0.7)).Blur(0)
+		backdrop.Background(tk.Pick(ui.RGBA(239, 239, 235, 0.7), ui.RGBA(10, 10, 9, 0.6))).Blur(0)
 		panel.Width(360).Children(func() {
 			answer = DialogPanel(c, p)
 		})
@@ -181,7 +190,7 @@ func menuOption(c *ui.Context, tk *theme.Tokens, e ui.Element, label string, che
 	col := tk.LCDPrint
 	if e.Highlighted() {
 		e.Background(tk.LCDPrint)
-		col = ui.RGB(198, 199, 193)
+		col = tk.Pick(ui.RGB(198, 199, 193), tk.LCDMid)
 	}
 	e.Children(func() {
 		if check != 0 {
@@ -248,8 +257,8 @@ func Menubar(c *ui.Context, menus []MenubarMenu) (int, int) {
 	tk := theme.TokensOf(c)
 	mi, ii := -1, -1
 	bar := ui.Row(c).Padding(7).Gap(5).Radius(13).Role(ui.RoleMenuBar).
-		InsetShadow(0, 0, 0, 1, ui.RGBA(0, 0, 0, 0.12)).
-		Shadow(0, 1, 0, 1, ui.RGBA(255, 255, 255, 0.85))
+		InsetShadow(0, 0, 0, 1, tk.Cast(0.12)).
+		Shadow(0, 1, 0, 1, tk.Emboss(0.85))
 	bar.Children(func() {
 		for i, mn := range menus {
 			open := ui.Local(bar, i, func() bool { return false })
@@ -259,15 +268,15 @@ func Menubar(c *ui.Context, menus []MenubarMenu) (int, int) {
 				tick()
 			}
 			t := m.Trigger.Height(34).PaddingX(14).Radius(10).Center().Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace).
-				InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.1))
+				InsetShadow(0, 1, 0, 0, tk.Rim(1)).Shadow(0, 0, 0, 0.5, tk.Cast(0.1))
 			if *open || keyDown(c, t) {
 				t.LinearGradient(ui.LinearGradient{Angle: 0, Stops: []ui.GradientStop{
-					{Color: ui.RGB(241, 241, 239), At: 0}, {Color: ui.RGB(230, 230, 227), At: 0.7}, {Color: ui.RGB(226, 226, 223), At: 1},
-				}}).Shadow(0, 0.5, 1.5, 0, ui.RGBA(0, 0, 0, 0.125))
+					{Color: tk.Gray(ui.RGB(241, 241, 239), 0.34), At: 0}, {Color: tk.Gray(ui.RGB(230, 230, 227), 0.31), At: 0.7}, {Color: tk.Gray(ui.RGB(226, 226, 223), 0.29), At: 1},
+				}}).Shadow(0, 0.5, 1.5, 0, tk.Cast(0.125))
 			} else {
 				t.Translate(0, -3).LinearGradient(ui.LinearGradient{Angle: 0, Stops: []ui.GradientStop{
-					{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(242, 242, 240), At: 0.7}, {Color: ui.RGB(238, 238, 236), At: 1},
-				}}).Shadow(0, 3, 0, 0, ui.RGB(214, 214, 210)).Shadow(0, 3.5, 1.5, 0, ui.RGBA(0, 0, 0, 0.125))
+					{Color: tk.Gray(ui.RGB(255, 255, 255), 0.36), At: 0}, {Color: tk.Gray(ui.RGB(242, 242, 240), 0.375), At: 0.7}, {Color: tk.Gray(ui.RGB(238, 238, 236), 0.40), At: 1},
+				}}).Shadow(0, 3, 0, 0, tk.Gray(ui.RGB(214, 214, 210), 0.2)).Shadow(0, 3.5, 1.5, 0, tk.Cast(0.125))
 			}
 			t.Children(func() { printed(ui.Text(c, strings.ToUpper(mn.Label)), 9) })
 			m.Popup(func(panel ui.Element) {
@@ -304,9 +313,9 @@ func Menubar(c *ui.Context, menus []MenubarMenu) (int, int) {
 // chosen this frame, or -1.
 func ContextMenu(c *ui.Context, label string, items []string) int {
 	tk := theme.TokensOf(c)
-	area := ui.Box(c).FillWidth().Height(110).Radius(6).Center().Border(1, ui.RGB(185, 185, 179)).
+	area := ui.Box(c).FillWidth().Height(110).Radius(6).Center().Border(1, tk.Gray(ui.RGB(185, 185, 179), 0.46)).
 		BorderStyle(ui.BorderDashed).TextColor(tk.Dim).
-		InsetShadow(0, 1, 0, 0, ui.RGBA(0, 0, 0, 0.03)).Shadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.9)).
+		InsetShadow(0, 1, 0, 0, tk.Cast(0.03)).Shadow(0, 1, 0, 0, tk.Emboss(0.9)).
 		Children(func() { ui.Text(c, label) })
 	open := ui.Local(area, "open", func() bool { return false })
 	m := ui.ContextMenuBase(c, area, open)
@@ -322,13 +331,13 @@ func Tooltip(c *ui.Context, anchor ui.Element, label string) {
 	ui.TooltipBase(c, anchor, func(tip ui.Element) {
 		tip.Padding(5, 8, 4, 8).Radius(5).Margin(0, 0, 12, 0).
 			LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-				{Color: ui.RGB(185, 186, 180), At: 0}, {Color: ui.RGB(201, 202, 196), At: 0.4}, {Color: ui.RGB(196, 197, 191), At: 1},
+				{Color: tk.Pick(ui.RGB(185, 186, 180), tk.LCDTop), At: 0}, {Color: tk.Pick(ui.RGB(201, 202, 196), tk.LCDMid), At: 0.4}, {Color: tk.Pick(ui.RGB(196, 197, 191), tk.LCDFoot), At: 1},
 			}}).
 			InsetShadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.22)).
 			InsetShadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.12)).
-			Shadow(0, 0, 0, 3, ui.RGB(242, 242, 240)).
-			Shadow(0, 0.5, 0, 4, ui.RGB(221, 221, 221)).
-			Shadow(0, 0, 0, 4.5, ui.RGBA(0, 0, 0, 0.055)).
+			Shadow(0, 0, 0, 3, tk.Gray(ui.RGB(242, 242, 240), 0.36)).
+			Shadow(0, 0.5, 0, 4, tk.Gray(ui.RGB(221, 221, 221), 0.40)).
+			Shadow(0, 0, 0, 4.5, tk.Cast(0.055)).
 			Shadow(0, 1, 1, 0, shade(tk, 0.11)).
 			Shadow(0, 2, 3, 0, shade(tk, 0.09)).
 			Children(func() {
@@ -425,18 +434,18 @@ func DrawerPanel(c *ui.Context, p DrawerProps) int {
 		p.Cancel = "Cancel"
 	}
 	answer := 0
-	ui.Column(c).FillWidth().Padding(26, 26, 20, 26).Gap(22).Radius(22).Background(ui.RGB(243, 243, 241)).
+	ui.Column(c).FillWidth().Padding(26, 26, 20, 26).Gap(22).Radius(22).Background(tk.Gray(ui.RGB(243, 243, 241), 0.295)).
 		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: ui.RGB(249, 249, 248), At: 0}, {Color: ui.RGB(243, 243, 241), At: 0.3},
+			{Color: tk.Gray(ui.RGB(249, 249, 248), 0.315), At: 0}, {Color: tk.Gray(ui.RGB(243, 243, 241), 0.295), At: 0.3},
 		}}).
-		InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
+		InsetShadow(0, 1, 0, 0, tk.Rim(1)).
 		Shadow(0, 0, 0, 1, shade(tk, 0.09)).
 		Shadow(0, 2, 4, 0, shade(tk, 0.07)).
 		Shadow(0, 18, 40, -12, shade(tk, 0.27)).
 		Children(func() {
 			ui.Box(c).Absolute().Top(10).LeftPercent(50).Translate(-20, 0).Size(40, 5).Radius(3).
-				Background(ui.RGB(220, 220, 216)).InsetShadow(0, 1, 1.5, 0, ui.RGBA(0, 0, 0, 0.2)).
-				Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255))
+				Background(tk.Gray(ui.RGB(220, 220, 216), 0.2)).InsetShadow(0, 1, 1.5, 0, tk.Cast(0.2)).
+				Shadow(0, 1, 0, 0, tk.Emboss(1))
 			ui.Column(c).Gap(4).Children(func() {
 				ui.Text(c, strings.ToUpper(p.Title)).FontSize(20).FontWeight(300).Role(ui.RoleHeading)
 				if p.Description != "" {
@@ -463,10 +472,11 @@ func DrawerPanel(c *ui.Context, p DrawerProps) int {
 // Escape. It returns 1 when confirmed this frame, -1 when canceled, 0
 // otherwise.
 func Drawer(c *ui.Context, open *bool, p DrawerProps) int {
+	tk := theme.TokensOf(c)
 	openFlagFeel(open)
 	answer := 0
 	ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
-		backdrop.Background(ui.RGBA(239, 239, 235, 0.7)).Justify(ui.End)
+		backdrop.Background(tk.Pick(ui.RGBA(239, 239, 235, 0.7), ui.RGBA(10, 10, 9, 0.6))).Justify(ui.End)
 		// Dragged down by its sheet, it follows the pointer and, let go past
 		// a third of its height or flung down, closes.
 		d := ui.Local(panel, "drag", func() drag { return drag{} })
@@ -528,12 +538,12 @@ func Combobox(c *ui.Context, label string, options []string, value *string) bool
 		blockCaret(c, cb.Input, *value, 14, 16, ui.RGB(9, 9, 8))
 		q := strings.ToLower(*value)
 		cb.Popup(func(panel ui.Element) {
-			panel.Margin(8, 0, 0, 0).Padding(8).Gap(2).Radius(10).Border(2, ui.RGB(18, 18, 17)).
+			panel.Margin(8, 0, 0, 0).Padding(8).Gap(2).Radius(10).Border(2, tk.Gray(ui.RGB(18, 18, 17), 0.12)).
 				RadialGradient(ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0}, Stops: []ui.GradientStop{
 					{Color: ui.RGB(18, 18, 17), At: 0.5}, {Color: ui.RGB(27, 27, 26), At: 0.85},
 				}}).
 				InsetShadow(0, 0, 0, 1, ui.RGBA(255, 255, 255, 0.04)).
-				Shadow(0, 0, 0, 1, ui.RGBA(0, 0, 0, 0.1))
+				Shadow(0, 0, 0, 1, tk.Pick(ui.RGBA(0, 0, 0, 0.1), ui.RGBA(255, 255, 255, 0.07)))
 			floatShadows(panel, tk, 0.09)
 			n := 0
 			for _, o := range options {
@@ -579,18 +589,18 @@ func CommandPalette(c *ui.Context, open *bool, commands []string) int {
 	openFlagFeel(open)
 	ran := -1
 	ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
-		backdrop.Background(ui.RGBA(239, 239, 235, 0.7))
+		backdrop.Background(tk.Pick(ui.RGBA(239, 239, 235, 0.7), ui.RGBA(10, 10, 9, 0.6)))
 		query := ui.Local(panel, "q", func() string { return "" })
 		panel.Width(380).Children(func() {
 			bezel(ui.Column(c).FillWidth().Padding(12, 12, 14, 12), tk).Children(func() {
-				darkScreen(ui.Column(c).FillWidth().MinHeight(260).Padding(10).Gap(6).Radius(9)).FontSize(13).Children(func() {
+				darkScreen(ui.Column(c).FillWidth().MinHeight(260).Padding(10).Gap(6).Radius(9), tk).FontSize(13).Children(func() {
 					ui.Row(c).FillWidth().Height(40).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).
 						BorderColor(ui.RGBA(242, 242, 238, 0.2)).BorderStyle(ui.BorderDashed).Children(func() {
 						ui.Icon(c, IconChevronRight).Size(12, 12).Margin(0, 8, 0, 6).TextColor(ui.RGB(244, 244, 240))
 						in := typingFeel(ui.TextInputBase(c, query)).Grow(1).FontSize(14).TextColor(ui.RGB(244, 244, 240)).
 							Placeholder("Type a command…").PlaceholderColor(ui.RGBA(242, 242, 238, 0.35)).
 							FocusRing(false).AutoFocus().Label("Search commands")
-						blockCaret(c, in, *query, 14, 0, ui.RGB(18, 18, 17))
+						blockCaret(c, in, *query, 14, 0, tk.Gray(ui.RGB(18, 18, 17), 0.14))
 					})
 					q := strings.ToLower(*query)
 					list := ui.Column(c).FillWidth().Gap(2)
@@ -691,7 +701,7 @@ func DataTable(c *ui.Context, columns []TableColumn, rows int, cell func(r, i in
 		b := ui.ButtonBase(c).Size(22, 22).Radius(7).Center().Label(name).Role(ui.RoleCheckBox).Checked(on).
 			Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace)
 		lightKey(b, tk, keyDown(c, b))
-		b.Children(func() { lamp(c, tk, on, tk.KeyLamp) })
+		b.Children(func() { keyLamp(c, tk, on) })
 		return b.Clicked()
 	}
 	cells := func(e ui.Element, build func(i int)) {
@@ -723,7 +733,7 @@ func DataTable(c *ui.Context, columns []TableColumn, rows int, cell func(r, i in
 			}
 		})
 		for r := range rows {
-			row := ui.Row(c).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGB(226, 224, 218)).Role(ui.RoleRow)
+			row := ui.Row(c).BorderWidth(0, 0, 1, 0).BorderColor(tk.Gray(ui.RGB(226, 224, 218), 0.33)).Role(ui.RoleRow)
 			if (*selected)[r] {
 				row.Background(tk.KeyFace.Alpha(0.08))
 			}

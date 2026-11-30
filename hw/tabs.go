@@ -21,9 +21,9 @@ func Tabs(c *ui.Context, labels []string, selected *int, panel func(i int)) ui.E
 		list.Row().FillWidth().Height(57).Padding(4, 4, 0, 4).Gap(3).Children(func() {
 			// The well the keys sit in.
 			ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(38).Radius(7).
-				LinearGradient(ui.LinearGradient{Angle: 180, From: ui.RGB(28, 28, 27), To: ui.RGB(43, 43, 42)}).
+				LinearGradient(ui.LinearGradient{Angle: 180, From: tk.Gray(ui.RGB(28, 28, 27), 0.13), To: tk.Gray(ui.RGB(43, 43, 42), 0.18)}).
 				InsetShadow(0, 2, 3, 0, ui.RGBA(0, 0, 0, 0.45)).
-				Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).ZIndex(-1)
+				Shadow(0, 1, 0, 0, tk.Emboss(1)).ZIndex(-1)
 
 			for i, name := range labels {
 				chosen := i == *selected
@@ -50,19 +50,19 @@ func Tabs(c *ui.Context, labels []string, selected *int, panel func(i int)) ui.E
 					case i == n-1:
 						radii = []float32{4, 5, 5, 4}
 					}
-					face := ui.RGB(245, 245, 243)
+					face := tk.Gray(ui.RGB(245, 245, 243), 0.39)
 					if chosen {
-						face = ui.RGB(231, 231, 228)
+						face = tk.Gray(ui.RGB(231, 231, 228), 0.32)
 					}
 					cap := ui.Box(c).FillWidth().Height(30).Radius(radii...).Translate(0, -rise).Center().
 						Background(face).
-						InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.8)).
-						InsetShadow(0, -1, 0, 0, ui.RGBA(0, 0, 0, 0.05))
+						InsetShadow(0, 1, 0, 0, tk.Rim(0.8)).
+						InsetShadow(0, -1, 0, 0, tk.Cast(0.05))
 					if rise > 0 {
 						k := rise / 6
-						cap.Shadow(0, rise, 0, 0, ui.RGB(214, 214, 210)).
-							Shadow(0, rise*1.1, 3*k, 0, ui.RGBA(0, 0, 0, 0.125*k)).
-							Shadow(0, rise*1.3, 8.4*k, -2.4*k, ui.RGBA(0, 0, 0, 0.09*k))
+						cap.Shadow(0, rise, 0, 0, tk.Gray(ui.RGB(214, 214, 210), 0.36)).
+							Shadow(0, rise*1.1, 3*k, 0, tk.Cast(0.125*k)).
+							Shadow(0, rise*1.3, 8.4*k, -2.4*k, tk.Cast(0.09*k))
 					}
 					cap.Children(func() {
 						// The lamp across the cap.
@@ -72,7 +72,7 @@ func Tabs(c *ui.Context, labels []string, selected *int, panel func(i int)) ui.E
 								Shadow(0, 0, 1.5, 0, tk.KeyLamp.Alpha(0.9)).
 								Shadow(0, 0, 4, 0, tk.KeyLamp.Alpha(0.45))
 						} else {
-							l.Background(ui.RGB(196, 196, 192))
+							l.Background(tk.Gray(ui.RGB(196, 196, 192), 0.55))
 						}
 					})
 					t := printed(ui.Text(c, strings.ToUpper(name)), 8).LetterSpacing(0.8)
@@ -85,7 +85,7 @@ func Tabs(c *ui.Context, labels []string, selected *int, panel func(i int)) ui.E
 			}
 		})
 		if panel != nil {
-			ui.Column(c).FillWidth().Padding(2, 2, 0, 2).TextColor(ui.RGB(111, 110, 105)).FontSize(13).
+			ui.Column(c).FillWidth().Padding(2, 2, 0, 2).TextColor(tk.Gray(ui.RGB(111, 110, 105), 0.76)).FontSize(13).
 				Children(func() { panel(*selected) })
 		}
 	})

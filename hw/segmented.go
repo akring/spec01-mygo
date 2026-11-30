@@ -75,7 +75,7 @@ func Segmented(c *ui.Context, label string, options []string, selected *int) ui.
 					continue
 				}
 				ui.Box(c).Absolute().LeftPercent(float32(i)*share).Top(15.2).Size(1, 17.6).
-					Background(ui.RGBA(0, 0, 0, 0.12)).Shadow(1, 0, 0, 0, ui.RGBA(255, 255, 255, 0.85)).PassThrough()
+					Background(tk.Cast(0.12)).Shadow(1, 0, 0, 0, tk.Emboss(0.85)).PassThrough()
 			}
 
 			// The key that slides to the chosen segment.
@@ -85,14 +85,14 @@ func Segmented(c *ui.Context, label string, options []string, selected *int) ui.
 				// press to the segment under it too.
 				key := ui.Box(c).Fill().Radius(9).Translate(0, -1).PassThrough()
 				key.LinearGradient(ui.LinearGradient{Angle: 0, Stops: []ui.GradientStop{
-					{Color: ui.RGB(255, 255, 255), At: 0},
-					{Color: ui.RGB(243, 243, 241), At: 0.7},
-					{Color: ui.RGB(239, 239, 237), At: 1},
+					{Color: tk.Gray(ui.RGB(255, 255, 255), 0.36), At: 0},
+					{Color: tk.Gray(ui.RGB(243, 243, 241), 0.375), At: 0.7},
+					{Color: tk.Gray(ui.RGB(239, 239, 237), 0.40), At: 1},
 				}}).
-					InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
+					InsetShadow(0, 1, 0, 0, tk.Rim(1)).
 					Shadow(0, 2, 0, 0, tk.LightEdge).
-					Shadow(0, 2.5, 1, 0, ui.RGBA(0, 0, 0, 0.063)).
-					Shadow(0, 4, 7, -3, ui.RGBA(0, 0, 0, 0.09))
+					Shadow(0, 2.5, 1, 0, tk.Cast(0.063)).
+					Shadow(0, 4, 7, -3, tk.Cast(0.09))
 			})
 
 			pressed := false

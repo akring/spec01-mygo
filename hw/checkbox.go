@@ -29,8 +29,8 @@ func Checkbox(c *ui.Context, label string, checked *bool) ui.Element {
 		LinearGradient(ui.LinearGradient{Angle: 180, From: ui.RGB(11, 11, 10), To: ui.RGB(26, 26, 25)}).
 		InsetShadow(0, 3, 6, 0, ui.RGBA(0, 0, 0, 0.765)).
 		InsetShadow(0, -1, 0, 0, ui.RGBA(255, 255, 255, 0.06)).
-		Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
-		Shadow(0, -1, 0, 0, ui.RGBA(0, 0, 0, 0.07)).
+		Shadow(0, 1, 0, 0, tk.Emboss(1)).
+		Shadow(0, -1, 0, 0, tk.Cast(0.07)).
 		Children(func() {
 			key = ui.CheckboxBase(c, checked)
 			pressed := latchFeel(c, key, *checked)

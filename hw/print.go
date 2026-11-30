@@ -8,16 +8,14 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// printInk is the gray of printed brackets and legends.
-var (
-	bracketInk = ui.RGBA(0, 0, 0, 0.28)
-	legendInk  = ui.RGB(106, 105, 100)
-)
+// legendInk is the gray of printed legends.
+func legendInk(tk *theme.Tokens) ui.Color { return tk.Gray(ui.RGB(106, 105, 100), 0.72) }
 
 // bracket draws a printed bracket across r: a rule with a 5 DIP tick down
 // at each end along its top (down is true), or up along its bottom, with
-// the faint white emboss under it.
-func bracket(p *ui.Painter, r ui.Rect, down bool) {
+// the faint white emboss under it; on the dark body, light print on a black
+// one.
+func bracket(p *ui.Painter, tk *theme.Tokens, r ui.Rect, down bool) {
 	y, dy := r.Y+0.5, float32(5)
 	if !down {
 		y, dy = r.Y+r.H-0.5, -5
@@ -25,7 +23,10 @@ func bracket(p *ui.Painter, r ui.Rect, down bool) {
 	for _, s := range []struct {
 		off float32
 		c   ui.Color
-	}{{1, ui.RGBA(255, 255, 255, 1)}, {0, bracketInk}} {
+	}{
+		{1, tk.Pick(ui.RGBA(255, 255, 255, 1), ui.RGBA(0, 0, 0, 0.3))},
+		{0, tk.Gray(ui.RGBA(0, 0, 0, 0.28), 0.48)},
+	} {
 		o := s.off
 		p.Line(r.X+0.5+o*0.5, y+o, r.X+r.W-0.5+o*0.5, y+o, 1, s.c)
 		p.Line(r.X+0.5+o*0.5, y+o, r.X+0.5+o*0.5, y+dy+o, 1, s.c)
@@ -36,10 +37,11 @@ func bracket(p *ui.Painter, r ui.Rect, down bool) {
 // legend prints a heading in a gap of a printed bracket: the bracket's
 // halves at its sides, as the kit labels groups of controls.
 func legend(c *ui.Context, children func()) ui.Element {
+	tk := theme.TokensOf(c)
 	return ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
 		half := func() {
 			ui.Box(c).Grow(1).Basis(0).Height(5).Margin(3.5, 0, 0, 0).Draw(func(p *ui.Painter, r ui.Rect) {
-				bracket(p, ui.Rect{X: r.X, Y: r.Y, W: r.W, H: r.H}, true)
+				bracket(p, tk, ui.Rect{X: r.X, Y: r.Y, W: r.W, H: r.H}, true)
 			})
 		}
 		half()
@@ -51,24 +53,32 @@ func legend(c *ui.Context, children func()) ui.Element {
 // framed lays out a legend over body, closed by a bracket underneath, as
 // Fieldset and Alert are.
 func framed(c *ui.Context, head func(), body func()) ui.Element {
+	tk := theme.TokensOf(c)
 	return ui.Column(c).FillWidth().Gap(12).Padding(0, 0, 16, 0).Children(func() {
 		legend(c, head)
 		body()
 		ui.Box(c).Absolute().Left(0).Right(0).Bottom(0).Height(5).Draw(func(p *ui.Painter, r ui.Rect) {
-			bracket(p, r, false)
+			bracket(p, tk, r, false)
 		})
 	})
 }
 
+// textEmboss is the light under printed text, as it were set into the body;
+// light print on the dark body has none, which would only blur it.
+func textEmboss(tk *theme.Tokens) ui.Color {
+	return tk.Pick(ui.RGBA(255, 255, 255, 0.85), ui.RGBA(0, 0, 0, 0.35))
+}
+
 func legendText(c *ui.Context, s string, col ui.Color) ui.Element {
+	tk := theme.TokensOf(c)
 	return printed(ui.Text(c, strings.ToUpper(s)), 8).TextColor(col).
-		TextShadow(0, 1, 0, ui.RGBA(255, 255, 255, 0.85))
+		TextShadow(0, 1, 0, textEmboss(tk))
 }
 
 // Fieldset is a labeled group of controls: its legend printed in a
 // bracket's gap over body, closed by a bracket underneath.
 func Fieldset(c *ui.Context, title string, body func()) ui.Element {
-	return framed(c, func() { legendText(c, title, legendInk) }, func() {
+	return framed(c, func() { legendText(c, title, legendInk(theme.TokensOf(c))) }, func() {
 		ui.Column(c).FillWidth().Padding(0, 6).Gap(18).AlignItems(ui.Center).Children(body)
 	})
 }
@@ -76,6 +86,7 @@ func Fieldset(c *ui.Context, title string, body func()) ui.Element {
 // Alert is a printed notice: its title in a bracket's gap beside a status
 // lamp, its text centered under it.
 func Alert(c *ui.Context, tone BadgeTone, title, text string) ui.Element {
+	tk := theme.TokensOf(c)
 	col := ui.Oklch(0.62, 0.01, 90)
 	switch tone {
 	case Info:
@@ -89,10 +100,10 @@ func Alert(c *ui.Context, tone BadgeTone, title, text string) ui.Element {
 	}
 	e := framed(c, func() {
 		ui.Box(c).Size(5, 5).Radius(999).Background(col).Shadow(0, 0, 5, 1, col.Alpha(0.55))
-		legendText(c, title, theme.TokensOf(c).Ink)
+		legendText(c, title, tk.Ink)
 	}, func() {
-		ui.Text(c, text).FillWidth().Padding(0, 6).TextAlign(ui.Center).TextColor(legendInk).
-			TextShadow(0, 1, 0, ui.RGBA(255, 255, 255, 0.85))
+		ui.Text(c, text).FillWidth().Padding(0, 6).TextAlign(ui.Center).TextColor(legendInk(tk)).
+			TextShadow(0, 1, 0, textEmboss(tk))
 	})
 	if tone == Alarm {
 		e.Role(ui.RoleAlert)
@@ -111,8 +122,8 @@ func Breadcrumb(c *ui.Context, items []string) int {
 	ui.Row(c).Gap(7).AlignItems(ui.Center).Role(ui.RoleNavigation).Label("Breadcrumb").Children(func() {
 		for i, it := range items {
 			if i > 0 {
-				ui.Box(c).Size(1, 11).Margin(0, 1, 0, 0).Rotate(20).Background(ui.RGB(180, 179, 173)).
-					Shadow(1, 0, 0, 0, ui.RGBA(255, 255, 255, 0.9))
+				ui.Box(c).Size(1, 11).Margin(0, 1, 0, 0).Rotate(20).Background(tk.Gray(ui.RGB(180, 179, 173), 0.45)).
+					Shadow(1, 0, 0, 0, tk.Emboss(0.9))
 			}
 			if i == len(items)-1 {
 				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
@@ -138,12 +149,13 @@ func Breadcrumb(c *ui.Context, items []string) int {
 // Skeleton is a placeholder for content that is loading: a square and
 // lines of decreasing length.
 func Skeleton(c *ui.Context, lines int) ui.Element {
+	tk := theme.TokensOf(c)
 	if lines <= 0 {
 		lines = 3
 	}
 	block := func(e ui.Element) ui.Element {
 		return e.Radius(3).LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
-			{Color: ui.RGB(214, 214, 208), At: 0.3}, {Color: ui.RGB(228, 228, 223), At: 0.5}, {Color: ui.RGB(214, 214, 208), At: 0.7},
+			{Color: tk.Gray(ui.RGB(214, 214, 208), 0.32), At: 0.3}, {Color: tk.Gray(ui.RGB(228, 228, 223), 0.38), At: 0.5}, {Color: tk.Gray(ui.RGB(214, 214, 208), 0.32), At: 0.7},
 		}})
 	}
 	return ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Start).Label("Loading").Busy(true).Children(func() {
@@ -191,6 +203,7 @@ func utf16(r rune) []uint16 {
 // Avatar is a name's initials-free glyph printed on a dot-matrix disc in a
 // white ring, 44 DIPs across; Small is 32 and Large 64.
 func Avatar(c *ui.Context, name string, size Size) ui.Element {
+	tk := theme.TokensOf(c)
 	outer, inner, dot, gap := float32(44), float32(38), float32(3), float32(2)
 	switch size {
 	case Small:
@@ -200,11 +213,11 @@ func Avatar(c *ui.Context, name string, size Size) ui.Element {
 	}
 	lit, lens := avatarGlyph(name)
 	return ui.Box(c).Size(outer, outer).Radius(999).Center().Label(name).Role(ui.RoleImage).
-		LinearGradient(ui.LinearGradient{Angle: 180, From: ui.RGB(255, 255, 255), To: ui.RGB(230, 230, 227)}).
-		InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
-		Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.14)).
-		Shadow(0, 1, 1.5, 0, ui.RGBA(83, 80, 70, 0.196)).
-		Shadow(0, 3, 6, -2, ui.RGBA(83, 80, 70, 0.16)).
+		LinearGradient(ui.LinearGradient{Angle: 180, From: tk.Gray(ui.RGB(255, 255, 255), 0.46), To: tk.Gray(ui.RGB(230, 230, 227), 0.36)}).
+		InsetShadow(0, 1, 0, 0, tk.Rim(1)).
+		Shadow(0, 0, 0, 0.5, tk.Cast(0.14)).
+		Shadow(0, 1, 1.5, 0, shade(tk, 0.196)).
+		Shadow(0, 3, 6, -2, shade(tk, 0.16)).
 		Children(func() {
 			ui.Box(c).Size(inner, inner).Radius(999).
 				RadialGradient(ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.35}, Stops: []ui.GradientStop{
@@ -264,7 +277,7 @@ func Display(c *ui.Context, label string, aspect float32, body func()) ui.Elemen
 			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.12)).
 			InsetShadow(0, -1, 0, 0, ui.RGBA(0, 0, 0, 0.72)).
 			Shadow(0, 0, 0, 1, ui.RGBA(0, 0, 0, 0.494)).
-			Shadow(0, 1, 0, 1, ui.RGBA(255, 255, 255, 0.9)).
+			Shadow(0, 1, 0, 1, tk.Emboss(0.9)).
 			Shadow(0, 4, 3, 0, ui.RGBA(0, 0, 0, 0.16)).
 			Shadow(0, 22, 36, -14, ui.RGBA(0, 0, 0, 0.45)).
 			Children(func() {

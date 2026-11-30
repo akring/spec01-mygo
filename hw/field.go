@@ -30,7 +30,7 @@ func Input(c *ui.Context, value *string) ui.Element {
 		InsetShadow(0, 0, 10, 2, ui.RGBA(255, 255, 255, 0.07)).
 		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.08)).
 		InsetShadow(0, -1, 0, 0, ui.RGBA(0, 0, 0, 0.54)).
-		Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
+		Shadow(0, 1, 0, 0, tk.Emboss(1)).
 		Shadow(0, 2, 6, -2, ui.RGBA(0, 0, 0, 0.224)).
 		FontSize(14).TextColor(tk.GlassText).CaretColor(tk.KeyGlow).
 		SelectionColor(tk.KeyGlow.Alpha(0.3)).PlaceholderColor(tk.Dim).
@@ -114,13 +114,13 @@ func Slider(c *ui.Context, label string, value *float64, p SliderProps) ui.Eleme
 				if i%5 == 0 {
 					h = 8
 				}
-				pt.Line(x, r.Y+r.H-h, x, r.Y+r.H, 1, ui.RGB(27, 27, 25))
+				pt.Line(x, r.Y+r.H-h, x, r.Y+r.H, 1, tk.Gray(ui.RGB(27, 27, 25), 0.72))
 			}
 		})
 		s.Children(func() {
-			ui.Box(c).FillWidth().Height(8).Radius(4).Background(ui.RGB(28, 28, 27)).
+			ui.Box(c).FillWidth().Height(8).Radius(4).Background(tk.Gray(ui.RGB(28, 28, 27), 0.15)).
 				InsetShadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.54)).
-				Shadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
+				Shadow(0, 1, 0, 0, tk.Emboss(1)).
 				Children(func() {
 					ui.Box(c).Absolute().Top(0).Left(0).Height(8).WidthPercent(at).Radius(4).
 						LinearGradient(ui.LinearGradient{Angle: 180, From: tk.KeyShade(-0.036), To: tk.KeyFace}).
@@ -131,18 +131,18 @@ func Slider(c *ui.Context, label string, value *float64, p SliderProps) ui.Eleme
 						ui.Box(c).Absolute().Left(14.5).Top(0).Size(1, 46).Background(ui.RGB(141, 140, 136)).PassThrough()
 						knob := ui.Box(c).Absolute().Left(0).Top(8).Size(30, 30).Radius(999).Translate(0, -1.5).PassThrough().
 							RadialGradient(ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.62}, Stops: []ui.GradientStop{
-								{Color: ui.RGB(236, 236, 233), At: 0},
-								{Color: ui.RGB(246, 246, 244), At: 0.46},
-								{Color: ui.RGB(255, 255, 255), At: 0.72},
-								{Color: ui.RGB(241, 241, 238), At: 1},
+								{Color: tk.Gray(ui.RGB(236, 236, 233), 0.40), At: 0},
+								{Color: tk.Gray(ui.RGB(246, 246, 244), 0.43), At: 0.46},
+								{Color: tk.Gray(ui.RGB(255, 255, 255), 0.47), At: 0.72},
+								{Color: tk.Gray(ui.RGB(241, 241, 238), 0.44), At: 1},
 							}}).
-							InsetShadow(0, 1, 0, 0, ui.RGB(255, 255, 255)).
-							InsetShadow(0, -1, 1, 0, ui.RGBA(0, 0, 0, 0.06)).
-							Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.145)).
-							Shadow(0, 3, 0, 0, ui.RGB(210, 210, 206)).
-							Shadow(0, 3, 0, 0.5, ui.RGBA(0, 0, 0, 0.09)).
-							Shadow(0, 4, 2, 0, ui.RGBA(0, 0, 0, 0.145)).
-							Shadow(0, 6, 10, -3, ui.RGBA(0, 0, 0, 0.145))
+							InsetShadow(0, 1, 0, 0, tk.Rim(1)).
+							InsetShadow(0, -1, 1, 0, tk.Cast(0.06)).
+							Shadow(0, 0, 0, 0.5, tk.Cast(0.145)).
+							Shadow(0, 3, 0, 0, tk.Gray(ui.RGB(210, 210, 206), 0.2)).
+							Shadow(0, 3, 0, 0.5, tk.Cast(0.09)).
+							Shadow(0, 4, 2, 0, tk.Cast(0.145)).
+							Shadow(0, 6, 10, -3, tk.Cast(0.145))
 						if focused {
 							knob.Shadow(0, 0, 0, 2, tk.KeyFace)
 						}

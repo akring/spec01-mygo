@@ -1,6 +1,6 @@
 // Demo is a checklist app of the SPEC-01 kit: every component on a card
 // that says what to check, with its live state printed at the foot, and
-// the key color switchable across the top.
+// the key color and the appearance switchable across the top.
 //
 //	go run ./examples/demo
 //	go tool mygo build examples/demo   # a .app in examples/demo/build
@@ -22,7 +22,8 @@ import (
 )
 
 // keyColors are the key colors to check the skin in: the kit's black, its
-// orange-red, a blue, and a yellow light enough that legends turn dark.
+// orange-red, a blue, and the phosphor green of an old terminal, light
+// enough that legends turn dark.
 var keyColors = []struct {
 	name string
 	key  theme.KeyColor
@@ -30,7 +31,7 @@ var keyColors = []struct {
 	{"Black", theme.Black},
 	{"Orange", theme.OrangeRed},
 	{"Blue", theme.KeyColor{L: 0.58, C: 0.2, H: 258}},
-	{"Yellow", theme.KeyColor{L: 0.88, C: 0.17, H: 95}},
+	{"CRT", theme.KeyColor{L: 0.82, C: 0.25, H: 142}},
 }
 
 var configs []*theme.Config
@@ -137,6 +138,28 @@ func labeledSwitch(c *ui.Context, label string, on *bool) ui.Element {
 	return sw
 }
 
+// looks are the appearances to check the skin in.
+var looks = []struct {
+	name   string
+	source mygo.ThemeSource
+}{
+	{"Auto", mygo.ThemeSystem},
+	{"Light", mygo.ThemeLight},
+	{"Dark", mygo.ThemeDark},
+}
+
+var look int
+
+// lookKey steps through the appearances. It sets the app's, which the skin
+// follows, for the window's title bar to change with it.
+func lookKey(c *ui.Context) {
+	if hw.Button(c, looks[look].name, hw.ButtonProps{}).Label("Appearance: " + looks[look].name).Clicked() {
+		look = (look + 1) % len(looks)
+		mygo.Theme.SetSource(looks[look].source)
+		logEvent("外观 → %s", looks[look].name)
+	}
+}
+
 func soundSwitch(c *ui.Context) {
 	on := sound.Enabled()
 	if labeledSwitch(c, "Sound", &on).Changed() {
@@ -155,12 +178,13 @@ func hapticsSwitch(c *ui.Context) {
 }
 
 func header(c *ui.Context) {
-	ui.Row(c).FillWidth().Padding(20, 28, 16, 28).Gap(20).AlignItems(ui.Center).Children(func() {
+	ui.Row(c).FillWidth().Padding(20, 28, 16, 28).Gap(14).AlignItems(ui.Center).Children(func() {
 		if i := hw.Navbar(c, hw.NavbarProps{Model: "SPEC-01", Name: "Demo", Items: navItems()}); i >= 0 {
 			current = i
 		}
 		ui.Spacer(c)
-		ui.Column(c).Width(300).Children(func() { keyColorPicker(c) })
+		lookKey(c)
+		ui.Column(c).Width(220).Children(func() { keyColorPicker(c) })
 		soundSwitch(c)
 	})
 }
@@ -170,7 +194,7 @@ func header(c *ui.Context) {
 func compactHeader(c *ui.Context) {
 	ui.Column(c).FillWidth().Padding(12, 0, 12, 0).Gap(14).Children(func() {
 		ui.Row(c).FillWidth().Padding(0, margin()).Gap(12).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "SPEC-01").FontSize(20).FontWeight(200).TextColor(ui.RGB(122, 121, 116)).SingleLine()
+			ui.Text(c, "SPEC-01").FontSize(20).FontWeight(200).TextColor(theme.TokensOf(c).Gray(ui.RGB(122, 121, 116), 0.66)).SingleLine()
 			ui.Text(c, "DEMO").FontSize(20).FontWeight(200).SingleLine()
 			ui.Spacer(c)
 			ui.Row(c).Gap(16).Shrink(0).Children(func() {
@@ -186,7 +210,10 @@ func compactHeader(c *ui.Context) {
 				}
 			})
 		})
-		ui.Column(c).FillWidth().Padding(0, margin()).Children(func() { keyColorPicker(c) })
+		ui.Row(c).FillWidth().Padding(0, margin()).Gap(12).AlignItems(ui.Start).Children(func() {
+			ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() { keyColorPicker(c) })
+			lookKey(c)
+		})
 	})
 }
 
@@ -273,9 +300,14 @@ func main() {
 	snapshot := flag.String("snapshot", "", "write a PNG of each page with this prefix and exit")
 	width := flag.Int("width", 1280, "the width of the snapshots, as 402 for a phone")
 	height := flag.Int("height", 1400, "the height of the snapshots")
+	dark := flag.Bool("dark", false, "take the snapshots in the dark")
 	flag.Parse()
 	for _, k := range keyColors {
-		configs = append(configs, theme.NewConfig(k.key))
+		cfg := theme.NewConfig(k.key)
+		if *dark {
+			cfg.SetAppearance(theme.Dark)
+		}
+		configs = append(configs, cfg)
 	}
 	if *snapshot != "" {
 		for i := range pages {
@@ -293,7 +325,8 @@ func main() {
 	}
 	mygo.App.SetName("SPEC-01 Demo")
 	mygo.App.WhenReady(func() {
-		mygo.NewWindow(mygo.WindowOptions{Title: "SPEC-01 Demo", Width: 1280, Height: 860, Content: ui.View(view)})
+		mygo.NewWindow(mygo.WindowOptions{Title: "SPEC-01 Demo", Width: 1280, Height: 860,
+			BackgroundColor: "light-dark(#eeeeec, #242423)", Content: ui.View(view)})
 	})
 	mygo.App.Run()
 }
