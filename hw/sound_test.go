@@ -19,22 +19,25 @@ func heard(t *testing.T) *[]sound.Voice {
 }
 
 func TestSounds(t *testing.T) {
-	var on, latch bool
-	mode, open := 0, false
-	text := ""
-	tt := ui.NewTester(skin(func(c *ui.Context) {
-		hw.Button(c, "Save", hw.ButtonProps{Tone: hw.Primary})
-		hw.Button(c, "Cancel", hw.ButtonProps{})
-		hw.Checkbox(c, "Loop", &latch)
-		hw.SwitchControl(c, &on).Label("Power")
-		hw.Segmented(c, "", []string{"Auto", "Manual"}, &mode)
-		hw.Menubar(c, []hw.MenubarMenu{{Label: "File", Items: []hw.MenuItem{{Label: "New"}}}})
-		if hw.Button(c, "Open", hw.ButtonProps{}).Clicked() {
-			open = true
-		}
-		hw.Dialog(c, &open, hw.DialogProps{Title: "Sure?"})
-		hw.TextField(c, "Name", &text)
+	on := ui.NewSignal(false)
+	latch := ui.NewSignal(false)
+	mode := ui.NewSignal(0)
+	open := ui.NewSignal(false)
+	text := ui.NewSignal("")
+	tt := ui.NewTester(skin(func() {
+		hw.Button("Save", hw.ButtonProps{Tone: hw.Primary})
+		hw.Button("Cancel", hw.ButtonProps{})
+		hw.Checkbox("Loop", latch)
+		hw.SwitchControl(on).Label("Power")
+		hw.Segmented("", []string{"Auto", "Manual"}, mode)
+		hw.Menubar([]hw.MenubarMenu{{Label: "File", Items: []hw.MenuItem{{Label: "New"}}}}, nil)
+		hw.Button("Open", hw.ButtonProps{}).OnClick(func() {
+			open.Set(true)
+		})
+		hw.Dialog(open, hw.DialogProps{Title: "Sure?"})
+		hw.TextField("Name", text)
 	}), 420, 1000)
+	t.Cleanup(tt.Close)
 	cases := []struct {
 		name string
 		do   func()
@@ -53,7 +56,7 @@ func TestSounds(t *testing.T) {
 		{"dialog by key", func() { tt.Click("OPEN") }, []sound.Voice{sound.Down, sound.Up}},
 		{"dialog closes", func() { tt.Key(0, ui.KeyEscape) }, nil},
 		// Opened by anything else, it pops.
-		{"dialog pops", func() { open = true; tt.Frame() }, []sound.Voice{sound.Open}},
+		{"dialog pops", func() { open.Set(true); tt.Frame() }, []sound.Voice{sound.Open}},
 	}
 	for _, tc := range cases {
 		got := heard(t)
@@ -65,4 +68,5 @@ func TestSounds(t *testing.T) {
 			t.Errorf("%s: heard %v, want %v", tc.name, *got, tc.want)
 		}
 	}
+	checkClean(t, tt)
 }

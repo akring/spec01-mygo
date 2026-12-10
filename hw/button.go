@@ -1,9 +1,8 @@
 package hw
 
 import (
-	"strings"
-
 	"github.com/akring/spec01-mygo/theme"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -28,63 +27,92 @@ type ButtonProps struct {
 	Icon *ui.SVG
 }
 
+var buttonTransition = &ui.Transition{
+	Animation: ui.Animation{Duration: 60e6},
+	Pose:      true,
+	Colors:    true,
+	Shadow:    true,
+}
+
 // Button is a key standing in its hole, 44 DIPs tall, with its legend
-// printed on the cap in capitals. It reports Clicked as any button does.
-func Button(c *ui.Context, label string, p ButtonProps) ui.Element {
-	return StyleButton(c, ui.ButtonBase(c), label, p)
+// printed on the cap in capitals. Attach OnClick on the returned Element.
+func Button[V ui.StringValue](label V, p ButtonProps) ui.Element {
+	return StyleButton(ui.ButtonBase(), label, p)
 }
 
 // StyleButton gives b, a button of any kind, as a menu's trigger, the look
 // of Button.
-func StyleButton(c *ui.Context, b ui.Element, label string, p ButtonProps) ui.Element {
-	tk := theme.TokensOf(c)
-	down := keyFeel(c, b, p.Tone == Primary)
-	// A key keeps its own width in a column; .AlignSelf(ui.Stretch) widens it.
-	b.Cursor(ui.CursorPointer).Center().AlignSelf(ui.Start).FocusRingColor(tk.KeyFace).
-		Transition(ui.ElementTransition{Duration: 60e6})
+func StyleButton[V ui.StringValue](b ui.Element, label V, p ButtonProps) ui.Element {
+	down := keyFeel(b, p.Tone == Primary)
 
+	var shape s.Attr
 	if p.Round {
-		b.Size(48, 48).Radius(999)
+		shape = s.Of(s.Width(48), s.Height(48), s.Radius(999))
 	} else {
-		b.Height(44).MinWidth(72).PaddingX(14).Radius(tk.KeyRadius)
+		shape = s.Of(s.Height(44), s.MinWidth(72), s.Padding(0, 14), s.Radius(10))
 	}
 
-	fg := tk.Ink
-	switch p.Tone {
-	case Primary:
-		colorKey(b, tk, tk.KeyFace, tk.KeyShade(-0.03), tk.KeyShade(0.06), tk.KeyEdge, down)
-		fg = tk.OnKey
-	case Danger:
-		red := ui.Hex("#ff3b30")
-		colorKey(b, tk, red, red, ui.Hex("#ff5b50"), ui.Hex("#b8251c"), down)
-		fg = ui.RGB(255, 255, 255)
-	default:
-		lightKey(b, tk, down)
+	fgOf := func(tk *theme.Tokens) s.Color {
+		switch p.Tone {
+		case Primary:
+			return tk.OnKey
+		case Danger:
+			return s.RGB(255, 255, 255)
+		default:
+			return tk.Ink
+		}
 	}
-	b.TextColor(fg)
 
+	// A key keeps its own width in a column; s.AlignSelf(s.Stretch) widens it.
+	b.FocusRingColor(s.Palette.Focus).Style(
+		s.Cursor(s.CursorPointer),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.AlignSelf(s.Start),
+		ui.Animate(buttonTransition),
+		shape,
+		s.Dynamic(func() s.Attr {
+			tk := theme.TokensOf()
+			d := down.Get()
+			var face s.Attr
+			switch p.Tone {
+			case Primary:
+				face = colorKeyAttr(tk, tk.KeyFace, tk.KeyShade(-0.03), tk.KeyShade(0.06), tk.KeyEdge, d)
+			case Danger:
+				red := s.Hex("#ff3b30")
+				face = colorKeyAttr(tk, red, red, s.Hex("#ff5b50"), s.Hex("#b8251c"), d)
+			default:
+				face = lightKeyAttr(tk, d)
+			}
+			return s.Of(face, s.TextColor(fgOf(tk)))
+		}),
+	)
+
+	staticLabel, dynamicLabel := readString(label)
 	b.Children(func() {
 		switch {
 		case p.Icon != nil:
-			ui.Icon(c, p.Icon).Size(18, 18).TextColor(fg)
-		case p.Round && label == "":
-			moreDots(c, fg)
-		case label != "":
-			w := 500
+			ui.Icon(p.Icon).Style(s.Width(18), s.Height(18), s.TextColor(func() s.Color { return fgOf(theme.TokensOf()) }))
+		case p.Round && dynamicLabel == nil && staticLabel == "":
+			moreDots(fgOf)
+		case dynamicLabel != nil || staticLabel != "":
+			w := s.Medium
 			if p.Tone != Secondary {
-				w = 400
+				w = s.Regular
 			}
-			printed(ui.Text(c, strings.ToUpper(label)), 10).FontWeight(w)
+			upperText(label).Style(printedAttr(10), s.FontWeight(w))
 		}
 	})
 	return b
 }
 
 // moreDots is the kit's "more" glyph: three dots in a row.
-func moreDots(c *ui.Context, color ui.Color) {
-	ui.Row(c).Gap(2).Children(func() {
+func moreDots(colorFn func(*theme.Tokens) s.Color) {
+	ui.Row().Style(s.Gap(2)).Children(func() {
 		for range 3 {
-			ui.Box(c).Size(3.4, 3.4).Radius(999).Background(color)
+			ui.Box().Style(
+				s.Width(3.4), s.Height(3.4), s.Radius(999),
+				s.Background(func() s.Color { return colorFn(theme.TokensOf()) }),
+			)
 		}
 	})
 }

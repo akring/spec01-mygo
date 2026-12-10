@@ -7,6 +7,7 @@ import (
 	"github.com/akring/spec01-mygo/hw"
 	"github.com/akring/spec01-mygo/sound"
 	"github.com/akring/spec01-mygo/theme"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -31,28 +32,28 @@ func has(vs []sound.Voice, v sound.Voice) bool {
 func TestTapFullStroke(t *testing.T) {
 	clicks := 0
 	cfg := theme.Default()
-	tt := ui.NewTester(func(c *ui.Context) {
-		cfg.Apply(c)
-		hw.Root(c, func() {
-			ui.Column(c).Padding(16).Children(func() {
-				if hw.Button(c, "Save", hw.ButtonProps{}).Clicked() {
+	tt := ui.NewTester(func() {
+		cfg.Apply()
+		hw.Root(func() {
+			ui.Column().Style(s.Padding(16)).Children(func() {
+				hw.Button("Save", hw.ButtonProps{}).OnClick(func() {
 					clicks++
-				}
+				})
 			})
 		})
 	}, 300, 200)
+	t.Cleanup(tt.Close)
 	r, ok := tt.Find("SAVE")
 	if !ok {
 		t.Fatal("no SAVE")
 	}
-	x, y := r.X+r.W/2, r.Y+r.H/2
+	p := ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2}
 
 	got, stop := recordVoices()
 	defer stop()
 	tt.UsePointer(ui.PointerTouch, 0.5)
-	tt.FingerDown(x, y)
-	tt.FingerUp(x, y)
-	tt.Frame()
+	tt.Press(p, 0)
+	tt.Release(p)
 	if clicks != 1 {
 		t.Fatalf("clicks = %d, want 1", clicks)
 	}
@@ -62,37 +63,40 @@ func TestTapFullStroke(t *testing.T) {
 	if has(*got, sound.Up) {
 		t.Errorf("up-stroke played at once (%v), want it as the key comes up", *got)
 	}
-	if !tt.FramePending() {
-		t.Error("no frame asked for to bring the key up")
+	if tt.Timers() == 0 {
+		t.Error("no timer scheduled to bring the key up")
 	}
 	tt.Advance(200 * time.Millisecond)
 	if !has(*got, sound.Up) {
 		t.Errorf("after the stroke played %v, want the up-stroke", *got)
 	}
+	checkClean(t, tt)
 }
 
 // A tap on a hold-to-repeat key steps it once, however short.
 func TestTapRepeatKey(t *testing.T) {
-	v := 5.0
+	v := ui.NewSignal(5.0)
 	cfg := theme.Default()
-	tt := ui.NewTester(func(c *ui.Context) {
-		cfg.Apply(c)
-		hw.Root(c, func() {
-			ui.Column(c).Width(260).Padding(16).Children(func() {
-				hw.Stepper(c, "Copies", &v, 0, 10, 1)
+	tt := ui.NewTester(func() {
+		cfg.Apply()
+		hw.Root(func() {
+			ui.Column().Style(s.Width(260), s.Padding(16)).Children(func() {
+				hw.Stepper("Copies", v, 0, 10, 1)
 			})
 		})
 	}, 300, 200)
+	t.Cleanup(tt.Close)
 	r, ok := tt.Find("Increase")
 	if !ok {
 		t.Fatal("no Increase key")
 	}
-	x, y := r.X+r.W/2, r.Y+r.H/2
+	p := ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2}
 	tt.UsePointer(ui.PointerTouch, 0.5)
-	tt.FingerDown(x, y)
-	tt.FingerUp(x, y)
+	tt.FingerDown(p)
+	tt.FingerUp(p)
 	tt.Frame()
-	if v != 6 {
-		t.Errorf("after a tap v = %v, want 6", v)
+	if v.Peek() != 6 {
+		t.Errorf("after a tap v = %v, want 6", v.Peek())
 	}
+	checkClean(t, tt)
 }

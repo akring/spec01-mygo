@@ -5,60 +5,83 @@ import (
 	"time"
 
 	"github.com/akring/spec01-mygo/theme"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// floatShadows are the soft layered shadows of what floats over the panel.
-func floatShadows(e ui.Element, tk *theme.Tokens, a float32) ui.Element {
-	for _, s := range []float32{1, 2, 4, 8} {
-		e.Shadow(s/2, s, s, 0, shade(tk, a))
+// floatShadowList returns the soft layered shadows of what floats over the panel.
+func floatShadowList(tk *theme.Tokens, a float32) []s.BoxShadow {
+	out := make([]s.BoxShadow, 0, 6)
+	for _, sz := range []float32{1, 2, 4, 8} {
+		out = append(out, sh(sz/2, sz, sz, 0, shade(tk, a)))
 	}
-	return e.Shadow(8, 16, 16, 0, shade(tk, a*0.9)).Shadow(0, 24, 48, -12, shade(tk, a*2))
+	return append(out, sh(8, 16, 16, 0, shade(tk, a*0.9)), sh(0, 24, 48, -12, shade(tk, a*2)))
 }
 
-// lcdPlate gives e the gray LCD set in a light bezel ring that the kit's
+// lcdPlateAttr returns the gray LCD set in a light bezel ring that the kit's
 // menus, toasts and cards float on.
-func lcdPlate(e ui.Element, tk *theme.Tokens, ring float32) ui.Element {
+func lcdPlateAttr(tk *theme.Tokens, ring float32) s.Attr {
+	var shadows []s.BoxShadow
 	if tk.Dark {
 		// Later shadows paint over earlier ones, and these are deep enough
 		// to black out the ring.
-		floatShadows(e, tk, 0.07)
+		shadows = append(shadows, floatShadowList(tk, 0.07)...)
 	}
-	e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-		{Color: tk.LCDTop, At: 0}, {Color: tk.LCDMid, At: 0.35}, {Color: tk.LCDFoot, At: 1},
-	}}).
-		InsetShadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.22)).
-		InsetShadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.15)).
-		Shadow(0, 0, 0, ring, tk.Gray(ui.RGB(242, 242, 240), 0.36)).
-		Shadow(0, 0.5, 0, ring+1, tk.Gray(ui.RGB(221, 221, 221), 0.40)).
-		Shadow(0, 0, 0, ring+1.5, tk.Cast(0.055)).
-		TextColor(tk.LCDPrint)
-	if tk.Dark {
-		return e
+	shadows = append(shadows,
+		inSh(0, 1, 3, 0, s.RGBA(0, 0, 0, 0.22)),
+		inSh(0, 0, 0, 0.5, s.RGBA(0, 0, 0, 0.15)),
+		sh(0, 0, 0, ring, tk.Gray(s.RGB(242, 242, 240), 0.36)),
+		sh(0, 0.5, 0, ring+1, tk.Gray(s.RGB(221, 221, 221), 0.40)),
+		sh(0, 0, 0, ring+1.5, tk.Cast(0.055)),
+	)
+	if !tk.Dark {
+		shadows = append(shadows, floatShadowList(tk, 0.07)...)
 	}
-	return floatShadows(e, tk, 0.07)
+	return s.Of(
+		ui.GradientFill(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: tk.LCDTop, At: 0}, {Color: tk.LCDMid, At: 0.35}, {Color: tk.LCDFoot, At: 1},
+		}}),
+		s.Shadow(shadows),
+		s.TextColor(tk.LCDPrint),
+	)
 }
 
-// darkScreen gives e the black glass of the kit's screen modules.
-func darkScreen(e ui.Element, tk *theme.Tokens) ui.Element {
-	return e.Border(2, tk.Gray(ui.RGB(26, 25, 24), 0.11)).
-		RadialGradient(ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0}, Stops: []ui.GradientStop{
-			{Color: tk.Gray(ui.RGB(18, 18, 17), 0.14), At: 0.5}, {Color: tk.Gray(ui.RGB(28, 28, 27), 0.165), At: 0.8}, {Color: tk.Gray(ui.RGB(38, 38, 36), 0.195), At: 1},
-		}}).
-		InsetShadow(0, 0, 0, 1, ui.RGBA(255, 255, 255, 0.04)).
-		InsetShadow(0, 0, 14, 2, ui.RGBA(255, 255, 255, 0.05)).
-		InsetShadow(0, -1, 0, 0, ui.RGBA(0, 0, 0, 0.54)).
-		Shadow(0, 1, 0, 0, tk.Emboss(1)).
-		TextColor(ui.RGB(242, 242, 238))
+// darkScreenAttr returns the black glass of the kit's screen modules.
+func darkScreenAttr(tk *theme.Tokens) s.Attr {
+	return s.Of(
+		s.BorderWidth(2), s.BorderColor(tk.Gray(s.RGB(26, 25, 24), 0.11)),
+		ui.GradientFill(ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0}, Stops: []ui.GradientStop{
+			{Color: tk.Gray(s.RGB(18, 18, 17), 0.14), At: 0.5},
+			{Color: tk.Gray(s.RGB(28, 28, 27), 0.165), At: 0.8},
+			{Color: tk.Gray(s.RGB(38, 38, 36), 0.195), At: 1},
+		}}),
+		s.Shadow(
+			inSh(0, 0, 0, 1, s.RGBA(255, 255, 255, 0.04)),
+			inSh(0, 0, 14, 2, s.RGBA(255, 255, 255, 0.05)),
+			inSh(0, -1, 0, 0, s.RGBA(0, 0, 0, 0.54)),
+			sh(0, 1, 0, 0, tk.Emboss(1)),
+		),
+		s.TextColor(s.RGB(242, 242, 238)),
+	)
 }
 
-// bezel gives e the light molded body of a screen module.
-func bezel(e ui.Element, tk *theme.Tokens) ui.Element {
-	e.Radius(16).LinearGradient(ui.LinearGradient{Angle: 180, From: tk.Gray(ui.RGB(241, 240, 237), 0.37), To: tk.Gray(ui.RGB(228, 227, 223), 0.31)}).
-		InsetShadow(0, 1, 0, 0, tk.Rim(1)).
-		InsetShadow(0, -2, 0, 0, tk.Cast(0.055)).
-		Shadow(0, 0, 0, 1, shade(tk, 0.11))
-	return floatShadows(e, tk, 0.09)
+// bezelAttr returns the light molded body of a screen module.
+func bezelAttr(tk *theme.Tokens) s.Attr {
+	shadows := []s.BoxShadow{
+		inSh(0, 1, 0, 0, tk.Rim(1)),
+		inSh(0, -2, 0, 0, tk.Cast(0.055)),
+		sh(0, 0, 0, 1, shade(tk, 0.11)),
+	}
+	shadows = append(shadows, floatShadowList(tk, 0.09)...)
+	return s.Of(
+		s.Radius(16),
+		ui.GradientFill(ui.LinearGradient{
+			Angle: 180,
+			From:  tk.Gray(s.RGB(241, 240, 237), 0.37),
+			To:    tk.Gray(s.RGB(228, 227, 223), 0.31),
+		}),
+		s.Shadow(shadows),
+	)
 }
 
 // DialogProps fill in a Dialog.
@@ -70,78 +93,119 @@ type DialogProps struct {
 	Danger bool
 	// Body, when set, is built on the screen under the description.
 	Body func()
+	// OnConfirm and OnCancel run when confirmed or canceled.
+	OnConfirm, OnCancel func()
 }
 
 // DialogPanel builds a dialog's module where it stands: a black screen
 // with the title, a lamp and the description in a light bezel, and the
-// cancel and confirm keys under it. It returns which key was clicked this
-// frame: 1 confirm, -1 cancel, 0 neither.
-func DialogPanel(c *ui.Context, p DialogProps) int {
-	tk := theme.TokensOf(c)
+// cancel and confirm keys under it.
+func DialogPanel(p DialogProps) ui.Element {
 	if p.Confirm == "" {
 		p.Confirm = "OK"
 	}
 	if p.Cancel == "" {
 		p.Cancel = "Cancel"
 	}
-	answer := 0
-	bezel(ui.Column(c).FillWidth().Padding(12, 12, 14, 12), tk).Children(func() {
-		darkScreen(ui.Column(c).FillWidth().Radius(9), tk).Padding(18, 20, 20, 20).Gap(10).Children(func() {
-			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Start).Children(func() {
-				ui.Text(c, strings.ToUpper(p.Title)).FontSize(15).LetterSpacing(1.2).Grow(1).Role(ui.RoleHeading).
-					TextShadow(0, 0, 8, ui.RGBA(255, 255, 255, 0.3))
-				ui.Box(c).Size(6, 6).Margin(5, 0, 0, 0).Radius(999).Background(tk.KeyGlow).Shadow(0, 0, 6, 0, tk.KeyGlow.Alpha(0.7))
+	return ui.Column().Style(
+		s.Width(s.Fill), s.Padding(12, 12, 14, 12),
+		s.Dynamic(func() s.Attr { return bezelAttr(theme.TokensOf()) }),
+	).Children(func() {
+		ui.Column().Style(
+			s.Width(s.Fill), s.Radius(9), s.Padding(18, 20, 20, 20), s.Gap(10),
+			s.Dynamic(func() s.Attr { return darkScreenAttr(theme.TokensOf()) }),
+		).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Start)).Children(func() {
+				upperText(p.Title).Role(ui.RoleHeading).Style(
+					s.FontSize(15), s.LetterSpacing(1.2), s.Grow(1),
+					ui.TextShadow(0, 0, 8, s.RGBA(255, 255, 255, 0.3)),
+				)
+				ui.Box().Style(
+					s.Width(6), s.Height(6), s.Margin(5, 0, 0, 0), s.Radius(999),
+					s.Dynamic(func() s.Attr {
+						tk := theme.TokensOf()
+						return s.Of(s.Background(tk.KeyGlow), s.Shadow(sh(0, 0, 6, 0, tk.KeyGlow.Alpha(0.7))))
+					}),
+				)
 			})
 			if p.Description != "" {
-				ui.Row(c).FillWidth().Gap(4).AlignItems(ui.End).Children(func() {
-					ui.Text(c, p.Description).TextColor(ui.RGBA(242, 242, 238, 0.58)).Shrink(1).
-						TextShadow(0, 0, 6, ui.RGBA(255, 255, 255, 0.15))
-					blink := ui.Box(c).Size(7.2, 13.2).Background(ui.RGB(242, 242, 238))
-					if blink.Loop("blink", 1100*time.Millisecond, ui.Linear) > 0.5 {
-						blink.Opacity(0)
-					}
+				ui.Row().Style(s.Width(s.Fill), s.Gap(4), s.Align(s.End)).Children(func() {
+					ui.Text(p.Description).Style(
+						s.TextColor(s.RGBA(242, 242, 238, 0.58)), s.Shrink(1),
+						ui.TextShadow(0, 0, 6, s.RGBA(255, 255, 255, 0.15)),
+					)
+					blink := ui.Loop(1100*time.Millisecond, ui.Linear)
+					ui.Box().Style(
+						s.Width(7.2), s.Height(13.2), s.Background(s.RGB(242, 242, 238)),
+						s.Opacity(func() float32 {
+							if blink.Get() > 0.5 {
+								return 0
+							}
+							return 1
+						}),
+					)
 				})
 			}
 			if p.Body != nil {
 				p.Body()
 			}
 		})
-		ui.Row(c).FillWidth().Gap(10).Margin(14, 0, 0, 0).Children(func() {
-			if Button(c, p.Cancel, ButtonProps{}).Grow(1).Basis(0).Clicked() {
-				answer = -1
+		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Margin(14, 0, 0, 0)).Children(func() {
+			cancel := Button(p.Cancel, ButtonProps{}).Style(s.Grow(1), s.Basis(0))
+			if p.OnCancel != nil {
+				cancel.OnClick(p.OnCancel)
 			}
 			tone := Primary
 			if p.Danger {
 				tone = Danger
 			}
-			if Button(c, p.Confirm, ButtonProps{Tone: tone}).Grow(1).Basis(0).Clicked() {
-				answer = 1
+			confirm := Button(p.Confirm, ButtonProps{Tone: tone}).Style(s.Grow(1), s.Basis(0))
+			if p.OnConfirm != nil {
+				confirm.OnClick(p.OnConfirm)
 			}
 		})
 	})
-	return answer
 }
 
-// Dialog shows DialogPanel over the window while *open, on a frosted
-// backdrop; a click outside or Escape cancels. Either key closes it. It
-// returns 1 when confirmed this frame, -1 when canceled, 0 otherwise.
-func Dialog(c *ui.Context, open *bool, p DialogProps) int {
-	tk := theme.TokensOf(c)
-	openFlagFeel(open)
-	answer := 0
-	ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
-		backdrop.Background(tk.Pick(ui.RGBA(239, 239, 235, 0.7), ui.RGBA(10, 10, 9, 0.6))).Blur(0)
-		panel.Width(360).Children(func() {
-			answer = DialogPanel(c, p)
-		})
-		if panel.Dismissed() {
-			answer = -1
+// Dialog shows DialogPanel over the window while open is true, on a frosted
+// backdrop; a click outside or Escape cancels. Either key closes it.
+func Dialog(open *ui.Signal[bool], p DialogProps) {
+	openFeel(open)
+	var answered bool
+	ui.Watch(open.Get, func(now, prev bool) {
+		if now {
+			answered = false
+			return
+		}
+		if prev && !answered && p.OnCancel != nil {
+			p.OnCancel()
 		}
 	})
-	if answer != 0 {
-		*open = false
-	}
-	return answer
+	ui.DialogBase(open, func(backdrop, panel ui.Element) {
+		backdrop.Blur(0).Style(
+			s.Background(func() s.Color {
+				return theme.TokensOf().Pick(s.RGBA(239, 239, 235, 0.7), s.RGBA(10, 10, 9, 0.6))
+			}),
+		)
+		dp := p
+		dp.OnCancel = func() {
+			answered = true
+			open.Set(false)
+			if p.OnCancel != nil {
+				p.OnCancel()
+			}
+		}
+		dp.OnConfirm = func() {
+			answered = true
+			open.Set(false)
+			if p.OnConfirm != nil {
+				p.OnConfirm()
+			}
+		}
+		panel.Style(s.Width(360)).Children(func() {
+			DialogPanel(dp)
+		})
+	})
 }
 
 // PopoverProps fill in a Popover.
@@ -155,93 +219,123 @@ type PopoverProps struct {
 
 // PopoverPanel builds a popover's plate where it stands: a gray LCD with a
 // title and description in a light bezel, with keys at its foot.
-func PopoverPanel(c *ui.Context, p PopoverProps) ui.Element {
-	tk := theme.TokensOf(c)
-	return lcdPlate(ui.Column(c).FillWidth().Padding(16, 16, 14, 18).Gap(8).Radius(10), tk, 5).Children(func() {
+func PopoverPanel(p PopoverProps) ui.Element {
+	return ui.Column().Style(
+		s.Width(s.Fill), s.Padding(16, 16, 14, 18), s.Gap(8), s.Radius(10),
+		s.Dynamic(func() s.Attr { return lcdPlateAttr(theme.TokensOf(), 5) }),
+	).Children(func() {
 		if p.Title != "" {
-			ui.Text(c, strings.ToUpper(p.Title)).FontSize(13).LetterSpacing(1).Role(ui.RoleHeading).
-				TextShadow(0.25, 1, 0, tk.LCDPrint.Alpha(0.14))
+			upperText(p.Title).Role(ui.RoleHeading).Style(
+				s.FontSize(13), s.LetterSpacing(1),
+				s.Dynamic(func() s.Attr {
+					return ui.TextShadow(0.25, 1, 0, theme.TokensOf().LCDPrint.Alpha(0.14))
+				}),
+			)
 		}
 		if p.Description != "" {
-			ui.Text(c, p.Description).TextColor(tk.LCDPrint.Alpha(0.72)).TextShadow(0.25, 1, 0, tk.LCDPrint.Alpha(0.14))
+			ui.Text(p.Description).Style(
+				s.Dynamic(func() s.Attr {
+					tk := theme.TokensOf()
+					return s.Of(
+						s.TextColor(tk.LCDPrint.Alpha(0.72)),
+						ui.TextShadow(0.25, 1, 0, tk.LCDPrint.Alpha(0.14)),
+					)
+				}),
+			)
 		}
 		if p.Body != nil {
 			p.Body()
 		}
 		if p.Actions != nil {
-			ui.Row(c).FillWidth().Gap(8).Justify(ui.End).Margin(6, 0, 0, 0).Children(p.Actions)
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Justify(s.End), s.Margin(6, 0, 0, 0)).Children(p.Actions)
 		}
 	})
 }
 
-// Popover opens PopoverPanel from anchor while *open; a press outside or
-// Escape closes it.
-func Popover(c *ui.Context, anchor ui.Element, open *bool, width float32, p PopoverProps) ui.Element {
-	openFlagFeel(open)
-	return ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
-		panel.Width(width).Margin(14, 0, 0, 0).Children(func() { PopoverPanel(c, p) })
+// Popover opens PopoverPanel from anchor while open is true; a press outside
+// or Escape closes it.
+func Popover(anchor ui.Element, open *ui.Signal[bool], width float32, p PopoverProps) {
+	openFeel(open)
+	ui.PopoverBase(anchor, open, func(panel ui.Element) {
+		panel.Style(s.Width(width), s.Margin(14, 0, 0, 0)).Children(func() { PopoverPanel(p) })
 	})
 }
 
 // menuOption styles a row of a menu on a gray LCD: uppercase print, dark
 // when highlighted.
-func menuOption(c *ui.Context, tk *theme.Tokens, e ui.Element, label string, check int) {
-	e.Height(30).Padding(0, 10).Gap(10).Radius(3).AlignItems(ui.Center).FocusRing(false).Cursor(ui.CursorPointer)
-	col := tk.LCDPrint
-	if e.Highlighted() {
-		e.Background(tk.LCDPrint)
-		col = tk.Pick(ui.RGB(198, 199, 193), tk.LCDMid)
-	}
-	e.Children(func() {
-		if check != 0 {
-			d := ui.Box(c).Size(5, 5).Radius(999)
-			if check > 0 {
-				d.Background(col)
-			} else {
-				d.Border(1, col.Alpha(0.5))
+func menuOption(e ui.Element, label string, checked *ui.Signal[bool]) {
+	e.FocusRing(false).Style(
+		s.Height(30), s.Padding(0, 10), s.Gap(10), s.Radius(3),
+		s.Align(s.Center), s.Cursor(s.CursorPointer),
+		s.Dynamic(func() s.Attr {
+			tk := theme.TokensOf()
+			if e.Focused() {
+				return s.Of(s.Background(tk.LCDPrint), s.TextColor(tk.Pick(s.RGB(198, 199, 193), tk.LCDMid)))
 			}
+			return s.Of(s.Background(s.Transparent), s.TextColor(tk.LCDPrint))
+		}),
+	).Children(func() {
+		if checked != nil {
+			ui.Box().Style(
+				s.Width(5), s.Height(5), s.Radius(999),
+				s.Dynamic(func() s.Attr {
+					tk := theme.TokensOf()
+					col := tk.LCDPrint
+					if e.Focused() {
+						col = tk.Pick(s.RGB(198, 199, 193), tk.LCDMid)
+					}
+					if checked.Get() {
+						return s.Of(s.Background(col), s.BorderWidth(0))
+					}
+					return s.Of(s.Background(s.Transparent), s.BorderWidth(1), s.BorderColor(col.Alpha(0.5)))
+				}),
+			)
 		}
-		ui.Text(c, strings.ToUpper(label)).FontSize(11).FontWeight(500).LetterSpacing(0.9).TextColor(col).SingleLine()
+		upperText(label).Style(s.FontSize(11), s.FontWeight(s.Medium), s.LetterSpacing(0.9), s.SingleLine(true))
 	})
 }
 
 // menuPanel styles a menu's popup.
-func menuPanel(panel ui.Element, tk *theme.Tokens, width float32) ui.Element {
-	return lcdPlate(panel.MinWidth(width).Padding(8).Gap(1).Radius(10).Margin(14, 0, 0, 0), tk, 5)
+func menuPanel(panel ui.Element, width float32) ui.Element {
+	return panel.Style(
+		s.MinWidth(width), s.Padding(8), s.Gap(1), s.Radius(10), s.Margin(14, 0, 0, 0),
+		s.Dynamic(func() s.Attr { return lcdPlateAttr(theme.TokensOf(), 5) }),
+	)
 }
 
-// Menu is a round key that opens a menu of items. It returns the index of
-// the item chosen this frame, or -1.
-func Menu(c *ui.Context, label string, items []string) int {
-	tk := theme.TokensOf(c)
-	open := ui.Local(ui.Box(c).Size(0, 0), "open", func() bool { return false })
-	m := ui.MenuBase(c, open)
-	StyleButton(c, m.Trigger.Label(label), "", ButtonProps{Round: true, Icon: IconMore})
-	openFlagFeel(open)
-	return menuItems(c, tk, m, items)
+// Menu is a round key that opens a menu of items. onChoose, when non-nil,
+// is called with the index of the chosen item.
+func Menu(label string, items []string, onChoose func(i int)) ui.Element {
+	open := ui.NewSignal(false)
+	m := ui.MenuBase(open)
+	StyleButton(m.Trigger.Label(label), "", ButtonProps{Round: true, Icon: IconMore})
+	openFeel(open)
+	menuItems(m, items, onChoose)
+	return m.Trigger
 }
 
-func menuItems(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, items []string) int {
-	chosen := -1
+func menuItems(m *ui.MenuParts, items []string, onChoose func(i int)) {
 	m.Popup(func(panel ui.Element) {
-		menuPanel(panel, tk, 180)
+		menuPanel(panel, 180)
 		for i, it := range items {
+			i, it := i, it
 			e := m.Item()
-			menuOption(c, tk, e, it, 0)
-			if e.Clicked() {
-				chosen = i
+			menuOption(e, it, nil)
+			e.OnClick(func() {
 				tick()
-			}
+				if onChoose != nil {
+					onChoose(i)
+				}
+			})
 		}
 	})
-	return chosen
 }
 
 // MenuItem is an item of a Menubar's menu; Checked, when set, makes it a
 // check item that toggles it.
 type MenuItem struct {
 	Label   string
-	Checked *bool
+	Checked *ui.Signal[bool]
 }
 
 // MenubarMenu is a menu of a Menubar.
@@ -251,433 +345,716 @@ type MenubarMenu struct {
 }
 
 // Menubar is a row of menus as light keys in a recessed strip, the open
-// one pressed down. It returns the menu and item chosen this frame, or
-// -1, -1.
-func Menubar(c *ui.Context, menus []MenubarMenu) (int, int) {
-	tk := theme.TokensOf(c)
-	mi, ii := -1, -1
-	bar := ui.Row(c).Padding(7).Gap(5).Radius(13).Role(ui.RoleMenuBar).
-		InsetShadow(0, 0, 0, 1, tk.Cast(0.12)).
-		Shadow(0, 1, 0, 1, tk.Emboss(0.85))
-	bar.Children(func() {
+// one pressed down. onChoose, when non-nil, is called with the menu and
+// item index chosen.
+func Menubar(menus []MenubarMenu, onChoose func(menu, item int)) ui.Element {
+	return ui.Row().Role(ui.RoleMenuBar).Style(
+		s.Padding(7), s.Gap(5), s.Radius(13),
+		s.Dynamic(func() s.Attr {
+			tk := theme.TokensOf()
+			return s.Shadow(
+				inSh(0, 0, 0, 1, tk.Cast(0.12)),
+				sh(0, 1, 0, 1, tk.Emboss(0.85)),
+			)
+		}),
+	).Children(func() {
 		for i, mn := range menus {
-			open := ui.Local(bar, i, func() bool { return false })
-			m := ui.MenuBase(c, open)
-			openFlagFeel(open)
-			if m.Trigger.Clicked() {
-				tick()
-			}
-			t := m.Trigger.Height(34).PaddingX(14).Radius(10).Center().Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace).
-				InsetShadow(0, 1, 0, 0, tk.Rim(1)).Shadow(0, 0, 0, 0.5, tk.Cast(0.1))
-			if *open || keyDown(c, t) {
-				t.LinearGradient(ui.LinearGradient{Angle: 0, Stops: []ui.GradientStop{
-					{Color: tk.Gray(ui.RGB(241, 241, 239), 0.34), At: 0}, {Color: tk.Gray(ui.RGB(230, 230, 227), 0.31), At: 0.7}, {Color: tk.Gray(ui.RGB(226, 226, 223), 0.29), At: 1},
-				}}).Shadow(0, 0.5, 1.5, 0, tk.Cast(0.125))
-			} else {
-				t.Translate(0, -3).LinearGradient(ui.LinearGradient{Angle: 0, Stops: []ui.GradientStop{
-					{Color: tk.Gray(ui.RGB(255, 255, 255), 0.36), At: 0}, {Color: tk.Gray(ui.RGB(242, 242, 240), 0.375), At: 0.7}, {Color: tk.Gray(ui.RGB(238, 238, 236), 0.40), At: 1},
-				}}).Shadow(0, 3, 0, 0, tk.Gray(ui.RGB(214, 214, 210), 0.2)).Shadow(0, 3.5, 1.5, 0, tk.Cast(0.125))
-			}
-			t.Children(func() { printed(ui.Text(c, strings.ToUpper(mn.Label)), 9) })
+			i, mn := i, mn
+			open := ui.NewSignal(false)
+			m := ui.MenuBase(open)
+			openFeel(open)
+			down := keyDown(m.Trigger)
+			m.Trigger.FocusRingColor(s.Palette.Focus).Style(
+				s.Height(34), s.Padding(0, 14), s.Radius(10),
+				s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer),
+				s.Dynamic(func() s.Attr {
+					tk := theme.TokensOf()
+					if open.Get() || down.Get() {
+						return s.Of(
+							s.Y(0),
+							ui.GradientFill(ui.LinearGradient{Angle: 0, Stops: []ui.GradientStop{
+								{Color: tk.Gray(s.RGB(241, 241, 239), 0.34), At: 0},
+								{Color: tk.Gray(s.RGB(230, 230, 227), 0.31), At: 0.7},
+								{Color: tk.Gray(s.RGB(226, 226, 223), 0.29), At: 1},
+							}}),
+							s.Shadow(
+								inSh(0, 1, 0, 0, tk.Rim(1)),
+								sh(0, 0, 0, 0.5, tk.Cast(0.1)),
+								sh(0, 0.5, 1.5, 0, tk.Cast(0.125)),
+							),
+						)
+					}
+					return s.Of(
+						s.Y(-3),
+						ui.GradientFill(ui.LinearGradient{Angle: 0, Stops: []ui.GradientStop{
+							{Color: tk.Gray(s.RGB(255, 255, 255), 0.36), At: 0},
+							{Color: tk.Gray(s.RGB(242, 242, 240), 0.375), At: 0.7},
+							{Color: tk.Gray(s.RGB(238, 238, 236), 0.40), At: 1},
+						}}),
+						s.Shadow(
+							inSh(0, 1, 0, 0, tk.Rim(1)),
+							sh(0, 0, 0, 0.5, tk.Cast(0.1)),
+							sh(0, 3, 0, 0, tk.Gray(s.RGB(214, 214, 210), 0.2)),
+							sh(0, 3.5, 1.5, 0, tk.Cast(0.125)),
+						),
+					)
+				}),
+			).Children(func() { upperText(mn.Label).Style(printedAttr(9)) })
 			m.Popup(func(panel ui.Element) {
-				menuPanel(panel, tk, 180)
+				menuPanel(panel, 180)
 				for j, it := range mn.Items {
+					j, it := j, it
 					var e ui.Element
-					check := 0
 					if it.Checked != nil {
-						e = m.CheckItem(*it.Checked)
-						check = -1
-						if *it.Checked {
-							check = 1
-						}
+						e = m.CheckItem(it.Checked)
 					} else {
 						e = m.Item()
 					}
-					menuOption(c, tk, e, it.Label, check)
-					if e.Clicked() {
+					menuOption(e, it.Label, it.Checked)
+					e.OnClick(func() {
 						tick()
-						mi, ii = i, j
-						if it.Checked != nil {
-							*it.Checked = !*it.Checked
+						if onChoose != nil {
+							onChoose(i, j)
 						}
-					}
+					})
 				}
 			})
 		}
 	})
-	return mi, ii
 }
 
 // ContextMenu is an area, dashed like a cut-out, that opens a menu of
-// items on a right-click or a long press. It returns the index of the item
-// chosen this frame, or -1.
-func ContextMenu(c *ui.Context, label string, items []string) int {
-	tk := theme.TokensOf(c)
-	area := ui.Box(c).FillWidth().Height(110).Radius(6).Center().Border(1, tk.Gray(ui.RGB(185, 185, 179), 0.46)).
-		BorderStyle(ui.BorderDashed).TextColor(tk.Dim).
-		InsetShadow(0, 1, 0, 0, tk.Cast(0.03)).Shadow(0, 1, 0, 0, tk.Emboss(0.9)).
-		Children(func() { ui.Text(c, label) })
-	open := ui.Local(area, "open", func() bool { return false })
-	m := ui.ContextMenuBase(c, area, open)
-	openFlagFeel(open)
-	return menuItems(c, tk, m, items)
+// items on a right-click or a long press. onChoose, when non-nil, is called
+// with the index of the chosen item.
+func ContextMenu(label string, items []string, onChoose func(i int)) ui.Element {
+	area := ui.Box().Style(
+		s.Width(s.Fill), s.Height(110), s.Radius(6),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.BorderWidth(1), s.BorderStyle(s.Dashed),
+		s.TextColor(s.Palette.TextMuted),
+		s.Dynamic(func() s.Attr {
+			tk := theme.TokensOf()
+			return s.Of(
+				s.BorderColor(tk.Gray(s.RGB(185, 185, 179), 0.46)),
+				s.Shadow(
+					inSh(0, 1, 0, 0, tk.Cast(0.03)),
+					sh(0, 1, 0, 0, tk.Emboss(0.9)),
+				),
+			)
+		}),
+	).Children(func() { ui.Text(label) })
+	open := ui.NewSignal(false)
+	m := ui.ContextMenuBase(area, open)
+	openFeel(open)
+	menuItems(m, items, onChoose)
+	return area
 }
 
 // Tooltip shows label over anchor, as letters lit on a small gray LCD,
 // while the pointer rests on it or it has the keyboard focus.
-func Tooltip(c *ui.Context, anchor ui.Element, label string) {
-	tk := theme.TokensOf(c)
+func Tooltip(anchor ui.Element, label string) {
 	anchor.Label(label)
-	ui.TooltipBase(c, anchor, func(tip ui.Element) {
-		tip.Padding(5, 8, 4, 8).Radius(5).Margin(0, 0, 12, 0).
-			LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-				{Color: tk.Pick(ui.RGB(185, 186, 180), tk.LCDTop), At: 0}, {Color: tk.Pick(ui.RGB(201, 202, 196), tk.LCDMid), At: 0.4}, {Color: tk.Pick(ui.RGB(196, 197, 191), tk.LCDFoot), At: 1},
-			}}).
-			InsetShadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.22)).
-			InsetShadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.12)).
-			Shadow(0, 0, 0, 3, tk.Gray(ui.RGB(242, 242, 240), 0.36)).
-			Shadow(0, 0.5, 0, 4, tk.Gray(ui.RGB(221, 221, 221), 0.40)).
-			Shadow(0, 0, 0, 4.5, tk.Cast(0.055)).
-			Shadow(0, 1, 1, 0, shade(tk, 0.11)).
-			Shadow(0, 2, 3, 0, shade(tk, 0.09)).
-			Children(func() {
-				ui.Text(c, strings.ToUpper(label)).FontSize(9).FontWeight(600).LetterSpacing(1).
-					TextColor(ui.RGB(17, 17, 17)).TextShadow(0.25, 1, 0, ui.RGBA(17, 17, 17, 0.14)).SingleLine()
-			})
+	ui.TooltipBase(anchor, label, func(tip ui.Element) {
+		tip.Style(
+			s.Padding(5, 8, 4, 8), s.Radius(5), s.Margin(0, 0, 12, 0),
+			s.Dynamic(func() s.Attr {
+				tk := theme.TokensOf()
+				return s.Of(
+					ui.GradientFill(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+						{Color: tk.Pick(s.RGB(185, 186, 180), tk.LCDTop), At: 0},
+						{Color: tk.Pick(s.RGB(201, 202, 196), tk.LCDMid), At: 0.4},
+						{Color: tk.Pick(s.RGB(196, 197, 191), tk.LCDFoot), At: 1},
+					}}),
+					s.Shadow(
+						inSh(0, 1, 2, 0, s.RGBA(0, 0, 0, 0.22)),
+						inSh(0, 0, 0, 0.5, s.RGBA(0, 0, 0, 0.12)),
+						sh(0, 0, 0, 3, tk.Gray(s.RGB(242, 242, 240), 0.36)),
+						sh(0, 0.5, 0, 4, tk.Gray(s.RGB(221, 221, 221), 0.40)),
+						sh(0, 0, 0, 4.5, tk.Cast(0.055)),
+						sh(0, 1, 1, 0, shade(tk, 0.11)),
+						sh(0, 2, 3, 0, shade(tk, 0.09)),
+					),
+				)
+			}),
+		).Children(func() {
+			upperText(label).Style(
+				s.FontSize(9), s.FontWeight(s.Semibold), s.LetterSpacing(1), s.SingleLine(true),
+				s.TextColor(s.RGB(17, 17, 17)),
+				ui.TextShadow(0.25, 1, 0, s.RGBA(17, 17, 17, 0.14)),
+			)
+		})
 	})
 }
 
 // HoverCard shows card, built on a gray LCD, over anchor while the pointer
 // rests on it or it has the keyboard focus.
-func HoverCard(c *ui.Context, anchor ui.Element, width float32, card func()) {
-	tk := theme.TokensOf(c)
-	ui.TooltipBase(c, anchor, func(tip ui.Element) {
-		lcdPlate(tip.Width(width).Padding(14, 16).Radius(10).Margin(0, 0, 16, 0), tk, 5).Children(card)
+func HoverCard(anchor ui.Element, width float32, card func()) {
+	ui.TooltipBase(anchor, "", func(tip ui.Element) {
+		tip.Style(
+			s.Width(width), s.Padding(14, 16), s.Radius(10), s.Margin(0, 0, 16, 0),
+			s.Dynamic(func() s.Attr { return lcdPlateAttr(theme.TokensOf(), 5) }),
+		).Children(card)
 	})
 }
 
 // ProfileCard is HoverCard's content for a person: initials beside a name
 // and a line about them, and a status line under a dashed rule.
-func ProfileCard(c *ui.Context, name, bio, status string) {
-	tk := theme.TokensOf(c)
-	ink := tk.LCDPrint
-	ui.Column(c).FillWidth().Gap(8).TextShadow(0.25, 1, 0, ink.Alpha(0.14)).Children(func() {
-		ui.Row(c).Gap(14).AlignItems(ui.Center).Children(func() {
+func ProfileCard(name, bio, status string) {
+	ui.Column().Style(
+		s.Width(s.Fill), s.Gap(8),
+		s.Dynamic(func() s.Attr {
+			return ui.TextShadow(0.25, 1, 0, theme.TokensOf().LCDPrint.Alpha(0.14))
+		}),
+	).Children(func() {
+		ui.Row().Style(s.Gap(14), s.Align(s.Center)).Children(func() {
 			var initials string
 			for _, part := range strings.Fields(name) {
 				initials += string([]rune(part)[0])
 			}
-			ui.Text(c, initials).FontSize(30).FontWeight(300)
-			ui.Column(c).Gap(4).Grow(1).Children(func() {
-				ui.Text(c, strings.ToUpper(name)).FontSize(11).FontWeight(600).LetterSpacing(0.9)
-				ui.Text(c, bio).FontSize(11).TextColor(ink.Alpha(0.72))
+			ui.Text(initials).Style(s.FontSize(30), s.FontWeight(s.Light))
+			ui.Column().Style(s.Gap(4), s.Grow(1)).Children(func() {
+				upperText(name).Style(s.FontSize(11), s.FontWeight(s.Semibold), s.LetterSpacing(0.9))
+				ui.Text(bio).Style(
+					s.FontSize(11),
+					s.TextColor(func() s.Color { return theme.TokensOf().LCDPrint.Alpha(0.72) }),
+				)
 			})
 		})
-		ui.Text(c, strings.ToUpper(status)).FontSize(8).LetterSpacing(1).TextColor(ink.Alpha(0.65)).
-			FillWidth().Padding(8, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(ink.Alpha(0.25)).BorderStyle(ui.BorderDashed)
+		upperText(status).Style(
+			s.FontSize(8), s.LetterSpacing(1),
+			s.Width(s.Fill), s.Padding(8, 0, 0, 0),
+			s.BorderWidth(1, 0, 0, 0), s.BorderStyle(s.Dashed),
+			s.Dynamic(func() s.Attr {
+				ink := theme.TokensOf().LCDPrint
+				return s.Of(s.TextColor(ink.Alpha(0.65)), s.BorderColor(ink.Alpha(0.25)))
+			}),
+		)
 	})
 }
 
 // ToastCard builds a toast's plate where it stands: a gray LCD in a light
 // ring with its title and description, and a key for its action.
-func ToastCard(c *ui.Context, title, description string, action func()) ui.Element {
-	tk := theme.TokensOf(c)
-	return lcdPlate(ui.Row(c).Width(340).Padding(14, 14, 14, 18).Gap(12).Radius(14).AlignItems(ui.Center), tk, 5).
-		Children(func() {
-			ui.Column(c).Grow(1).Gap(2).TextShadow(0.25, 1, 0, tk.LCDPrint.Alpha(0.14)).Children(func() {
-				ui.Text(c, strings.ToUpper(title)).FontSize(11).FontWeight(600).LetterSpacing(0.9)
-				if description != "" {
-					ui.Text(c, description).FontSize(11).TextColor(tk.LCDPrint.Alpha(0.6))
-				}
-			})
-			if action != nil {
-				action()
+func ToastCard(title, description string, action func()) ui.Element {
+	return ui.Row().Style(
+		s.Width(340), s.Padding(14, 14, 14, 18), s.Gap(12), s.Radius(14), s.Align(s.Center),
+		s.Dynamic(func() s.Attr { return lcdPlateAttr(theme.TokensOf(), 5) }),
+	).Children(func() {
+		ui.Column().Style(
+			s.Grow(1), s.Gap(2),
+			s.Dynamic(func() s.Attr {
+				return ui.TextShadow(0.25, 1, 0, theme.TokensOf().LCDPrint.Alpha(0.14))
+			}),
+		).Children(func() {
+			upperText(title).Style(s.FontSize(11), s.FontWeight(s.Semibold), s.LetterSpacing(0.9))
+			if description != "" {
+				ui.Text(description).Style(
+					s.FontSize(11),
+					s.TextColor(func() s.Color { return theme.TokensOf().LCDPrint.Alpha(0.6) }),
+				)
 			}
 		})
+		if action != nil {
+			action()
+		}
+	})
 }
 
 // Toaster shows the window's toasts, added with Context.AddToast, in the
 // kit's look at the bottom of the window. Call it once in the view.
-func Toaster(c *ui.Context) ui.Element {
-	return ui.ToastViewportBase(c, func(viewport ui.Element, toasts []ui.Toast) {
-		viewport.Padding(24).AlignItems(ui.Center).Justify(ui.End).Gap(14)
-		for _, t := range toasts {
-			toast := ui.ToastBase(c, t)
-			toast.Root.Children(func() {
-				ToastCard(c, t.Title, t.Description, func() {
-					if t.Action != "" {
-						b := toast.ActionButton()
-						StyleButton(c, b, t.Action, ButtonProps{}).Height(32)
-					}
-				})
+func Toaster() {
+	ui.ToastViewportBase(func(viewport ui.Element) {
+		viewport.Style(s.Padding(24), s.Align(s.Center), s.Justify(s.End), s.Gap(14))
+	}, func(t ui.ToastParts) {
+		t.Root.Children(func() {
+			ToastCard(t.Title, t.Description, func() {
+				if t.Action != "" {
+					b := t.ActionButton()
+					StyleButton(b, t.Action, ButtonProps{}).Style(s.Height(32))
+				}
 			})
-		}
+		})
 	})
 }
 
 // DrawerProps fill in a Drawer.
 type DrawerProps struct {
-	Title, Description string
-	Confirm, Cancel    string
-	Body               func()
+	Title, Description  string
+	Confirm, Cancel     string
+	Body                func()
+	OnConfirm, OnCancel func()
 }
 
 // DrawerPanel builds a drawer's sheet where it stands: a grip, the title
-// and description, the body, and keys at the foot. It returns 1 when
-// confirmed this frame, -1 when canceled, 0 otherwise.
-func DrawerPanel(c *ui.Context, p DrawerProps) int {
-	tk := theme.TokensOf(c)
+// and description, the body, and keys at the foot.
+func DrawerPanel(p DrawerProps) ui.Element {
 	if p.Confirm == "" {
 		p.Confirm = "Apply"
 	}
 	if p.Cancel == "" {
 		p.Cancel = "Cancel"
 	}
-	answer := 0
-	ui.Column(c).FillWidth().Padding(26, 26, 20, 26).Gap(22).Radius(22).Background(tk.Gray(ui.RGB(243, 243, 241), 0.295)).
-		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: tk.Gray(ui.RGB(249, 249, 248), 0.315), At: 0}, {Color: tk.Gray(ui.RGB(243, 243, 241), 0.295), At: 0.3},
-		}}).
-		InsetShadow(0, 1, 0, 0, tk.Rim(1)).
-		Shadow(0, 0, 0, 1, shade(tk, 0.09)).
-		Shadow(0, 2, 4, 0, shade(tk, 0.07)).
-		Shadow(0, 18, 40, -12, shade(tk, 0.27)).
-		Children(func() {
-			ui.Box(c).Absolute().Top(10).LeftPercent(50).Translate(-20, 0).Size(40, 5).Radius(3).
-				Background(tk.Gray(ui.RGB(220, 220, 216), 0.2)).InsetShadow(0, 1, 1.5, 0, tk.Cast(0.2)).
-				Shadow(0, 1, 0, 0, tk.Emboss(1))
-			ui.Column(c).Gap(4).Children(func() {
-				ui.Text(c, strings.ToUpper(p.Title)).FontSize(20).FontWeight(300).Role(ui.RoleHeading)
-				if p.Description != "" {
-					ui.Text(c, p.Description).TextColor(tk.Dim)
-				}
-			})
-			if p.Body != nil {
-				ui.Column(c).FillWidth().Gap(22).Padding(0, 0, 22, 0).BorderWidth(0, 0, 1, 0).BorderColor(tk.Hair).Children(p.Body)
+	return ui.Column().Style(
+		s.Width(s.Fill), s.Padding(26, 26, 20, 26), s.Gap(22), s.Radius(22),
+		s.Dynamic(func() s.Attr {
+			tk := theme.TokensOf()
+			return s.Of(
+				s.Background(tk.Gray(s.RGB(243, 243, 241), 0.295)),
+				ui.GradientFill(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+					{Color: tk.Gray(s.RGB(249, 249, 248), 0.315), At: 0},
+					{Color: tk.Gray(s.RGB(243, 243, 241), 0.295), At: 0.3},
+				}}),
+				s.Shadow(
+					inSh(0, 1, 0, 0, tk.Rim(1)),
+					sh(0, 0, 0, 1, shade(tk, 0.09)),
+					sh(0, 2, 4, 0, shade(tk, 0.07)),
+					sh(0, 18, 40, -12, shade(tk, 0.27)),
+				),
+			)
+		}),
+	).Children(func() {
+		ui.Box().Style(
+			s.Position(s.Absolute), s.Top(10), s.Left(s.Percent(50)), s.X(-20),
+			s.Width(40), s.Height(5), s.Radius(3),
+			s.Dynamic(func() s.Attr {
+				tk := theme.TokensOf()
+				return s.Of(
+					s.Background(tk.Gray(s.RGB(220, 220, 216), 0.2)),
+					s.Shadow(
+						inSh(0, 1, 1.5, 0, tk.Cast(0.2)),
+						sh(0, 1, 0, 0, tk.Emboss(1)),
+					),
+				)
+			}),
+		)
+		ui.Column().Style(s.Gap(4)).Children(func() {
+			upperText(p.Title).Role(ui.RoleHeading).Style(s.FontSize(20), s.FontWeight(s.Light))
+			if p.Description != "" {
+				ui.Text(p.Description).Style(s.TextColor(s.Palette.TextMuted))
 			}
-			ui.Row(c).FillWidth().Gap(10).Justify(ui.End).Children(func() {
-				if Button(c, p.Cancel, ButtonProps{}).Clicked() {
-					answer = -1
-				}
-				if Button(c, p.Confirm, ButtonProps{Tone: Primary}).Clicked() {
-					answer = 1
-				}
-			})
 		})
-	return answer
+		if p.Body != nil {
+			ui.Column().Style(
+				s.Width(s.Fill), s.Gap(22), s.Padding(0, 0, 22, 0),
+				s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
+			).Children(p.Body)
+		}
+		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Justify(s.End)).Children(func() {
+			cancel := Button(p.Cancel, ButtonProps{})
+			if p.OnCancel != nil {
+				cancel.OnClick(p.OnCancel)
+			}
+			confirm := Button(p.Confirm, ButtonProps{Tone: Primary})
+			if p.OnConfirm != nil {
+				confirm.OnClick(p.OnConfirm)
+			}
+		})
+	})
 }
 
-// Drawer slides DrawerPanel up from the foot of the window while *open,
-// over a frosted backdrop. Either key closes it, as do a click outside and
-// Escape. It returns 1 when confirmed this frame, -1 when canceled, 0
-// otherwise.
-func Drawer(c *ui.Context, open *bool, p DrawerProps) int {
-	tk := theme.TokensOf(c)
-	openFlagFeel(open)
-	answer := 0
-	ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
-		backdrop.Background(tk.Pick(ui.RGBA(239, 239, 235, 0.7), ui.RGBA(10, 10, 9, 0.6))).Justify(ui.End)
+// Drawer slides DrawerPanel up from the foot of the window while open is
+// true, over a frosted backdrop. Either key closes it, as do a click
+// outside, Escape, or dragging the sheet down.
+func Drawer(open *ui.Signal[bool], p DrawerProps) {
+	c := ui.Current()
+	openFeel(open)
+	var answered bool
+	ui.Watch(open.Get, func(now, prev bool) {
+		if now {
+			answered = false
+			return
+		}
+		if prev && !answered && p.OnCancel != nil {
+			p.OnCancel()
+		}
+	})
+	ui.DialogBase(open, func(backdrop, panel ui.Element) {
+		backdrop.Style(
+			s.Justify(s.End),
+			s.Background(func() s.Color {
+				return theme.TokensOf().Pick(s.RGBA(239, 239, 235, 0.7), s.RGBA(10, 10, 9, 0.6))
+			}),
+		)
 		// Dragged down by its sheet, it follows the pointer and, let go past
 		// a third of its height or flung down, closes.
-		d := ui.Local(panel, "drag", func() drag { return drag{} })
-		d.track(panel)
-		pull := float32(0)
-		if d.dragging() {
-			pull = max(0, d.y-d.y0)
-		}
-		_, vy, flung := panel.DragEnded()
-		if d.dropped() && (d.y-d.y0 > panel.Bounds().H/3 || flung && vy > 600) {
-			answer = -1
-		}
-		panel.FillWidth().MaxWidth(520).Padding(0, 12, 12, 12).Translate(0, pull).Children(func() {
-			if a := DrawerPanel(c, p); a != 0 {
-				answer = a
+		pull := ui.NewSignal(float32(0))
+		var (
+			active, moved bool
+			y0, lastY     float32
+			lastTime      time.Time
+			vy            float32
+		)
+		panel.OnPointer(func(ev ui.PointerEvent) {
+			now := c.Now()
+			switch ev.Kind {
+			case ui.PointerPress:
+				if ev.Button != 0 {
+					return
+				}
+				active, moved = true, false
+				y0, lastY, lastTime, vy = ev.Window.Y, ev.Window.Y, now, 0
+			case ui.PointerMove:
+				if !active {
+					return
+				}
+				if abs(ev.Window.Y-y0) > 3 {
+					moved = true
+				}
+				if dt := now.Sub(lastTime).Seconds(); dt > 0.001 {
+					vy = (ev.Window.Y - lastY) / float32(dt)
+				}
+				lastY, lastTime = ev.Window.Y, now
+				if moved {
+					pull.Set(max(0, ev.Window.Y-y0))
+				}
+			case ui.PointerRelease:
+				if !active {
+					return
+				}
+				wasMoved := moved
+				active, moved = false, false
+				pull.Set(0)
+				if wasMoved && (ev.Window.Y-y0 > panel.Bounds().H/3 || vy > 600) {
+					answered = true
+					open.Set(false)
+					if p.OnCancel != nil {
+						p.OnCancel()
+					}
+				}
+				vy = 0
+			case ui.PointerCancel:
+				active, moved = false, false
+				pull.Set(0)
+				vy = 0
 			}
 		})
-		if panel.Dismissed() {
-			answer = -1
+		dp := p
+		dp.OnCancel = func() {
+			answered = true
+			open.Set(false)
+			if p.OnCancel != nil {
+				p.OnCancel()
+			}
 		}
+		dp.OnConfirm = func() {
+			answered = true
+			open.Set(false)
+			if p.OnConfirm != nil {
+				p.OnConfirm()
+			}
+		}
+		panel.Style(
+			s.Width(s.Fill), s.MaxWidth(520), s.Padding(0, 12, 12, 12), s.Y(pull),
+		).Children(func() {
+			DrawerPanel(dp)
+		})
 	})
-	if answer != 0 {
-		*open = false
-	}
-	return answer
 }
 
-// screenOptions lists options on a black screen: the highlighted one marked
+// screenOption lists an option on a black screen: the highlighted one marked
 // by a block cursor and lit.
-func screenOption(c *ui.Context, e ui.Element, label string) {
-	e.Height(30).Padding(0, 10).Gap(10).Radius(3).AlignItems(ui.Center).FocusRing(false).Cursor(ui.CursorPointer)
-	lit := e.Highlighted()
-	if lit {
-		e.Background(ui.RGBA(255, 255, 255, 0.04))
-	}
-	e.Children(func() {
-		cur := ui.Box(c).Size(7.2, 13.8)
-		col := ui.RGBA(242, 242, 238, 0.5)
-		if lit {
-			cur.Background(ui.Oklch(0.95, 0, 0)).Shadow(0, 0, 8, 0, ui.Oklch(0.95, 0, 0).Alpha(0.5))
-			col = ui.RGB(242, 242, 238)
-		}
-		ui.Text(c, strings.ToUpper(label)).TextColor(col).LetterSpacing(0.6).SingleLine()
+func screenOption(e ui.Element, label string, lit func() bool) {
+	e.FocusRing(false).Style(
+		s.Height(30), s.Padding(0, 10), s.Gap(10), s.Radius(3),
+		s.Align(s.Center), s.Cursor(s.CursorPointer),
+		s.Background(func() s.Color {
+			if lit() {
+				return s.RGBA(255, 255, 255, 0.04)
+			}
+			return s.Transparent
+		}),
+	).Children(func() {
+		ui.Box().Style(
+			s.Width(7.2), s.Height(13.8),
+			s.Dynamic(func() s.Attr {
+				if lit() {
+					c := s.Oklch(0.95, 0, 0)
+					return s.Of(s.Background(c), s.Shadow(sh(0, 0, 8, 0, c.Alpha(0.5))))
+				}
+				return s.Of(s.Background(s.Transparent), s.Shadow(s.BoxShadow{}))
+			}),
+		)
+		upperText(label).Style(
+			s.LetterSpacing(0.6), s.SingleLine(true),
+			s.TextColor(func() s.Color {
+				if lit() {
+					return s.RGB(242, 242, 238)
+				}
+				return s.RGBA(242, 242, 238, 0.5)
+			}),
+		)
 	})
 }
+
+var comboBgGrad = ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0}, Stops: []ui.GradientStop{
+	{Color: s.RGB(18, 18, 17), At: 0.5}, {Color: s.RGB(27, 27, 26), At: 0.85},
+}}
 
 // Combobox is a text field on black glass that filters options as you
 // type, listing the matches on a black screen under it. It sets value to
-// the option chosen and returns whether one was chosen this frame.
-func Combobox(c *ui.Context, label string, options []string, value *string) bool {
-	tk := theme.TokensOf(c)
-	chosen := false
-	ui.Column(c).FillWidth().Gap(8).Children(func() {
+// the option chosen and calls any optional onChoose callback.
+func Combobox(label string, options []string, value *ui.Signal[string], onChoose ...func(string)) ui.Element {
+	var in *ui.TextInputElement
+	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 		if label != "" {
-			Label(c, label)
+			Label(label)
 		}
-		cb := ui.ComboboxBase(c, value)
-		glass(typingFeel(cb.Input), tk).FillWidth().Height(42).PaddingX(16).FontSize(14).Placeholder("Search…").Label(label)
-		blockCaret(c, cb.Input, *value, 14, 16, ui.RGB(9, 9, 8))
-		q := strings.ToLower(*value)
+		cb := ui.ComboboxBase(value)
+		in = cb.Input
+		in.Placeholder("Search…")
+		typingFeel(in.Element)
+		in.Label(label).FocusRingColor(s.Palette.Focus).Style(
+			s.Width(s.Fill), s.Height(42), s.Padding(0, 16), s.FontSize(14),
+			s.Dynamic(func() s.Attr { return glassAttr(theme.TokensOf()) }),
+		)
+		blockCaret(in, value, 14, 16, func(*theme.Tokens) s.Color { return s.RGB(9, 9, 8) })
+
 		cb.Popup(func(panel ui.Element) {
-			panel.Margin(8, 0, 0, 0).Padding(8).Gap(2).Radius(10).Border(2, tk.Gray(ui.RGB(18, 18, 17), 0.12)).
-				RadialGradient(ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0}, Stops: []ui.GradientStop{
-					{Color: ui.RGB(18, 18, 17), At: 0.5}, {Color: ui.RGB(27, 27, 26), At: 0.85},
-				}}).
-				InsetShadow(0, 0, 0, 1, ui.RGBA(255, 255, 255, 0.04)).
-				Shadow(0, 0, 0, 1, tk.Pick(ui.RGBA(0, 0, 0, 0.1), ui.RGBA(255, 255, 255, 0.07)))
-			floatShadows(panel, tk, 0.09)
-			n := 0
-			for _, o := range options {
-				if !cb.Filtering() || strings.Contains(strings.ToLower(o), q) {
-					screenOption(c, cb.Item(o), o)
-					n++
+			panel.Style(
+				s.Margin(8, 0, 0, 0), s.Padding(8), s.Gap(2), s.Radius(10), s.BorderWidth(2),
+				ui.GradientFill(comboBgGrad),
+				s.Dynamic(func() s.Attr {
+					tk := theme.TokensOf()
+					shadows := []s.BoxShadow{
+						inSh(0, 0, 0, 1, s.RGBA(255, 255, 255, 0.04)),
+						sh(0, 0, 0, 1, tk.Pick(s.RGBA(0, 0, 0, 0.1), s.RGBA(255, 255, 255, 0.07))),
+					}
+					shadows = append(shadows, floatShadowList(tk, 0.09)...)
+					return s.Of(
+						s.BorderColor(tk.Gray(s.RGB(18, 18, 17), 0.12)),
+						s.Shadow(shadows),
+					)
+				}),
+			)
+			matched := func() []string {
+				q := strings.ToLower(cb.Filter())
+				var out []string
+				for _, o := range options {
+					if q == "" || strings.Contains(strings.ToLower(o), q) {
+						out = append(out, o)
+					}
 				}
+				return out
 			}
-			if n == 0 {
-				ui.Text(c, "No matches.").Padding(6, 10).TextColor(ui.RGBA(242, 242, 238, 0.5))
-			}
+			ui.For(matched, func(o string) string { return o }, func(o string) {
+				item := cb.Item(o)
+				screenOption(item, o, func() bool {
+					h, ok := cb.Highlighted()
+					return ok && h == o
+				})
+				item.OnClick(func() {
+					tick()
+					for _, fn := range onChoose {
+						if fn != nil {
+							fn(o)
+						}
+					}
+				})
+			})
+			cb.Empty(func() {
+				ui.Text("No matches.").Style(s.Padding(6, 10), s.TextColor(s.RGBA(242, 242, 238, 0.5)))
+			})
 		})
-		if v, ok := cb.Chosen(); ok {
-			*value, chosen = v, true
-			tick()
-		}
-		comboOpen := ui.Local(cb.Input, "open", func() bool { return false })
-		*comboOpen = cb.Open()
-		openFlagFeel(comboOpen)
+
+		openFeelFunc(cb.Open)
 	})
-	return chosen
+	return in.Element
 }
 
 // CommandTrigger is the key that opens a CommandPalette, with its hint and
 // shortcut printed on it.
-func CommandTrigger(c *ui.Context, hint, shortcut string) ui.Element {
-	tk := theme.TokensOf(c)
-	b := ui.ButtonBase(c).Width(220).Height(44).PaddingX(14).Gap(10).AlignItems(ui.Center).Radius(tk.KeyRadius).
-		Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace).TextColor(tk.Ink)
-	lightKey(b, tk, keyDown(c, b))
-	return b.Children(func() {
-		printed(ui.Text(c, strings.ToUpper(hint)), 10).Grow(1)
-		ui.Text(c, shortcut).FontSize(10).FontWeight(500).Padding(1, 5).Radius(4).TextColor(tk.Dim).
-			InsetShadow(0, 0, 0, 1, tk.Hair)
+func CommandTrigger(hint, shortcut string) ui.Element {
+	b := ui.ButtonBase().FocusRingColor(s.Palette.Focus)
+	down := keyDown(b)
+	b.Style(
+		s.Width(220), s.Height(44), s.Padding(0, 14), s.Gap(10),
+		s.Align(s.Center), s.Radius(10), s.Cursor(s.CursorPointer),
+		s.TextColor(s.Palette.Text),
+		s.Dynamic(func() s.Attr { return lightKeyAttr(theme.TokensOf(), down.Get()) }),
+	).Children(func() {
+		upperText(hint).Style(printedAttr(10), s.Grow(1))
+		ui.Text(shortcut).Style(
+			s.FontSize(10), s.FontWeight(s.Medium), s.Padding(1, 5), s.Radius(4),
+			s.TextColor(s.Palette.TextMuted),
+			s.Dynamic(func() s.Attr { return s.Shadow(inSh(0, 0, 0, 1, theme.TokensOf().Hair)) }),
+		)
 	})
+	return b
 }
 
 // CommandPalette is a searchable list of commands on a terminal-like
-// screen, over the window while *open. It returns the index of the command
-// run this frame, or -1, and closes.
-func CommandPalette(c *ui.Context, open *bool, commands []string) int {
-	tk := theme.TokensOf(c)
-	openFlagFeel(open)
-	ran := -1
-	ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
-		backdrop.Background(tk.Pick(ui.RGBA(239, 239, 235, 0.7), ui.RGBA(10, 10, 9, 0.6)))
-		query := ui.Local(panel, "q", func() string { return "" })
-		panel.Width(380).Children(func() {
-			bezel(ui.Column(c).FillWidth().Padding(12, 12, 14, 12), tk).Children(func() {
-				darkScreen(ui.Column(c).FillWidth().MinHeight(260).Padding(10).Gap(6).Radius(9), tk).FontSize(13).Children(func() {
-					ui.Row(c).FillWidth().Height(40).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).
-						BorderColor(ui.RGBA(242, 242, 238, 0.2)).BorderStyle(ui.BorderDashed).Children(func() {
-						ui.Icon(c, IconChevronRight).Size(12, 12).Margin(0, 8, 0, 6).TextColor(ui.RGB(244, 244, 240))
-						in := typingFeel(ui.TextInputBase(c, query)).Grow(1).FontSize(14).TextColor(ui.RGB(244, 244, 240)).
-							Placeholder("Type a command…").PlaceholderColor(ui.RGBA(242, 242, 238, 0.35)).
-							FocusRing(false).AutoFocus().Label("Search commands")
-						blockCaret(c, in, *query, 14, 0, tk.Gray(ui.RGB(18, 18, 17), 0.14))
+// screen, over the window while open is true. onRun, when non-nil, is called
+// with the chosen command's index, and the palette closes.
+func CommandPalette(open *ui.Signal[bool], commands []string, onRun func(i int)) {
+	openFeel(open)
+	ui.DialogBase(open, func(backdrop, panel ui.Element) {
+		backdrop.Style(
+			s.Background(func() s.Color {
+				return theme.TokensOf().Pick(s.RGBA(239, 239, 235, 0.7), s.RGBA(10, 10, 9, 0.6))
+			}),
+		)
+		query := ui.NewSignal("")
+		hov := ui.NewSignal(-1)
+
+		matches := func() []int {
+			q := strings.ToLower(query.Get())
+			var out []int
+			for i, cmd := range commands {
+				if q == "" || strings.Contains(strings.ToLower(cmd), q) {
+					out = append(out, i)
+				}
+			}
+			return out
+		}
+		runIdx := func(i int) {
+			open.Set(false)
+			if onRun != nil {
+				onRun(i)
+			}
+		}
+
+		panel.OnShortcut(0, ui.KeyEnter, func() {
+			q := strings.ToLower(query.Peek())
+			for i, cmd := range commands {
+				if q == "" || strings.Contains(strings.ToLower(cmd), q) {
+					runIdx(i)
+					return
+				}
+			}
+		})
+
+		panel.Style(s.Width(380)).Children(func() {
+			ui.Column().Style(
+				s.Width(s.Fill), s.Padding(12, 12, 14, 12),
+				s.Dynamic(func() s.Attr { return bezelAttr(theme.TokensOf()) }),
+			).Children(func() {
+				ui.Column().Style(
+					s.Width(s.Fill), s.MinHeight(260), s.Padding(10), s.Gap(6), s.Radius(9), s.FontSize(13),
+					s.Dynamic(func() s.Attr { return darkScreenAttr(theme.TokensOf()) }),
+				).Children(func() {
+					ui.Row().Style(
+						s.Width(s.Fill), s.Height(40), s.Align(s.Center),
+						s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.RGBA(242, 242, 238, 0.2)), s.BorderStyle(s.Dashed),
+					).Children(func() {
+						ui.Icon(IconChevronRight).Style(
+							s.Width(12), s.Height(12), s.Margin(0, 8, 0, 6), s.TextColor(s.RGB(244, 244, 240)),
+						)
+						in := ui.TextInputBase(query).Placeholder("Type a command…").OnSubmit(func() {
+							q := strings.ToLower(query.Peek())
+							for i, cmd := range commands {
+								if q == "" || strings.Contains(strings.ToLower(cmd), q) {
+									runIdx(i)
+									return
+								}
+							}
+						})
+						typingFeel(in.Element)
+						in.FocusRing(false).AutoFocus().Label("Search commands").Style(
+							s.Grow(1), s.FontSize(14),
+							s.TextColor(s.RGB(244, 244, 240)),
+							s.PlaceholderColor(s.RGBA(242, 242, 238, 0.35)),
+						)
+						blockCaret(in, query, 14, 0, func(tk *theme.Tokens) s.Color {
+							return tk.Gray(s.RGB(18, 18, 17), 0.14)
+						})
 					})
-					q := strings.ToLower(*query)
-					list := ui.Column(c).FillWidth().Gap(2)
-					hov := ui.Local(list, "hover", func() int { return -1 })
-					first := -1
-					list.Children(func() {
-						hovered := -1
-						for i, cmd := range commands {
-							if q != "" && !strings.Contains(strings.ToLower(cmd), q) {
-								continue
+					ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
+						ui.Dynamic(func() {
+							ms := matches()
+							first := -1
+							if len(ms) > 0 {
+								first = ms[0]
 							}
-							if first < 0 {
-								first = i
+							for _, i := range ms {
+								i := i
+								cmd := commands[i]
+								lit := func() bool {
+									h := hov.Get()
+									return i == h || (h < 0 && i == first)
+								}
+								e := ui.ButtonBase().FocusRing(false).
+									OnHover(func(in bool) {
+										if in {
+											hov.Set(i)
+										} else if hov.Peek() == i {
+											hov.Set(-1)
+										}
+									}).
+									OnFocus(func(in bool) {
+										if in {
+											hov.Set(i)
+										} else if hov.Peek() == i {
+											hov.Set(-1)
+										}
+									}).
+									OnClick(func() { runIdx(i) }).
+									Style(
+										s.Width(s.Fill), s.Padding(8, 10), s.Radius(3),
+										s.Justify(s.Start), s.Cursor(s.CursorPointer),
+										s.Dynamic(func() s.Attr {
+											if lit() {
+												bg := s.Oklch(0.95, 0, 0)
+												return s.Of(
+													s.Background(bg),
+													s.Shadow(sh(0, 0, 10, 0, bg.Alpha(0.4))),
+													s.TextColor(s.Oklch(0.18, 0, 0)),
+												)
+											}
+											return s.Of(
+												s.Background(s.Transparent),
+												s.Shadow(s.BoxShadow{}),
+												s.TextColor(s.RGBA(242, 242, 238, 0.58)),
+											)
+										}),
+									)
+								e.Children(func() {
+									upperText(cmd).Style(s.LetterSpacing(0.6), s.SingleLine(true))
+								})
 							}
-							e := ui.ButtonBase(c).FillWidth().Padding(8, 10).Radius(3).Justify(ui.Start).FocusRing(false).Cursor(ui.CursorPointer)
-							if e.Hovered() || e.Focused() {
-								hovered = i
-							}
-							col := ui.RGBA(242, 242, 238, 0.58)
-							if i == *hov || (*hov < 0 && i == first) {
-								e.Background(ui.Oklch(0.95, 0, 0)).Shadow(0, 0, 10, 0, ui.Oklch(0.95, 0, 0).Alpha(0.4))
-								col = ui.Oklch(0.18, 0, 0)
-							}
-							e.Children(func() {
-								ui.Text(c, strings.ToUpper(cmd)).TextColor(col).LetterSpacing(0.6).SingleLine()
-							})
-							if e.Clicked() {
-								ran = i
-							}
-						}
-						*hov = hovered
+						})
 					})
-					if panel.Shortcut(0, ui.KeyEnter) && first >= 0 {
-						ran = first
-					}
 				})
 			})
 		})
 	})
-	if ran >= 0 {
-		*open = false
-	}
-	return ran
 }
 
 // DatePicker is a date field on black glass with a calendar key; the key
-// opens a DateSetter in a bezel beside it. It returns whether the date
-// changed this frame.
-func DatePicker(c *ui.Context, label string, date *time.Time) bool {
-	tk := theme.TokensOf(c)
-	changed := false
-	ui.Column(c).FillWidth().Gap(8).Children(func() {
+// opens a DateSetter in a bezel beside it.
+func DatePicker(label string, date *ui.Signal[time.Time]) ui.Element {
+	var field ui.Element
+	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 		if label != "" {
-			Label(c, label)
+			Label(label)
 		}
-		field := glass(ui.Row(c), tk).FillWidth().Height(42).Padding(0, 6, 0, 16).AlignItems(ui.Center)
-		open := ui.Local(field, "open", func() bool { return false })
+		open := ui.NewSignal(false)
+		field = ui.Row().Style(
+			s.Width(s.Fill), s.Height(42), s.Padding(0, 6, 0, 16), s.Align(s.Center),
+			s.Dynamic(func() s.Attr { return glassAttr(theme.TokensOf()) }),
+		)
 		field.Children(func() {
-			ui.Text(c, date.Format("2006-01-02")).FontSize(14).Grow(1).FontFeatures("tnum")
-			b := ui.ButtonBase(c).Size(30, 30).Radius(999).Center().Label("Choose date").
-				Cursor(ui.CursorPointer).TextColor(ui.RGB(185, 185, 180)).FocusRingColor(tk.KeyFace)
-			if b.Hovered() {
-				b.TextColor(ui.RGB(242, 242, 238))
-			}
-			b.Children(func() { ui.Icon(c, IconCalendar).Size(14, 14) })
-			if b.Clicked() {
-				*open = !*open
-			}
+			ui.Text(func() string { return date.Get().Format("2006-01-02") }).Style(
+				s.FontSize(14), s.Grow(1), s.FontFeatures("tnum"),
+			)
+			ui.ButtonBase().Label("Choose date").FocusRingColor(s.Palette.Focus).
+				OnClick(func() { open.Set(!open.Peek()) }).
+				Style(
+					s.Width(30), s.Height(30), s.Radius(999),
+					s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer),
+					s.TextColor(s.RGB(185, 185, 180)),
+					s.Hover(s.TextColor(s.RGB(242, 242, 238))),
+				).Children(func() { ui.Icon(IconCalendar).Style(s.Width(14), s.Height(14)) })
 		})
-		openFlagFeel(open)
-		ui.PopoverBase(c, field, open, func(panel ui.Element) {
-			bezel(panel.Width(400).Margin(14, 0, 0, 0).Padding(14), tk).Children(func() {
-				changed = DateSetter(c, label, date)
+		openFeel(open)
+		ui.PopoverBase(field, open, func(panel ui.Element) {
+			panel.Style(
+				s.Width(400), s.Margin(14, 0, 0, 0), s.Padding(14),
+				s.Dynamic(func() s.Attr { return bezelAttr(theme.TokensOf()) }),
+			).Children(func() {
+				DateSetter(label, date)
 			})
 		})
 	})
-	return changed
+	return field
 }
 
 // TableColumn is a column of a DataTable.
@@ -685,69 +1062,105 @@ type TableColumn struct {
 	Label string
 	// Width is the column's width; 0 makes it share the room left.
 	Width float32
-	// Strong prints the column in ink, Muted dim, Mono as code.
+	// Strong prints the column in ink, Muted dim.
 	Strong, Muted bool
 }
 
 // DataTable is rows under printed headings, each with a check key that
 // selects it, the selected rows tinted. cell builds row r's column i.
-// selected holds whether each row is selected; it grows to rows.
-func DataTable(c *ui.Context, columns []TableColumn, rows int, cell func(r, i int), selected *[]bool) ui.Element {
-	tk := theme.TokensOf(c)
-	for len(*selected) < rows {
-		*selected = append(*selected, false)
-	}
-	checkKey := func(on bool, name string) bool {
-		b := ui.ButtonBase(c).Size(22, 22).Radius(7).Center().Label(name).Role(ui.RoleCheckBox).Checked(on).
-			Cursor(ui.CursorPointer).FocusRingColor(tk.KeyFace)
-		lightKey(b, tk, keyDown(c, b))
-		b.Children(func() { keyLamp(c, tk, on) })
-		return b.Clicked()
+// selected holds the indices of selected rows.
+func DataTable(columns []TableColumn, rows int, cell func(r, i int), selected *ui.Set[int]) ui.Element {
+	checkKey := func(on func() bool, name string, toggle func()) {
+		b := ui.ButtonBase().Label(name).Role(ui.RoleCheckBox).Checked(on).
+			FocusRingColor(s.Palette.Focus).OnClick(toggle)
+		down := keyDown(b)
+		b.Style(
+			s.Width(22), s.Height(22), s.Radius(7),
+			s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer),
+			s.Dynamic(func() s.Attr { return lightKeyAttr(theme.TokensOf(), down.Get()) }),
+		).Children(func() { keyLamp(on) })
 	}
 	cells := func(e ui.Element, build func(i int)) {
-		e.FillWidth().AlignItems(ui.Center).Children(func() {
+		e.Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 			for i, col := range columns {
-				s := ui.Row(c).Padding(10, 12).AlignItems(ui.Center).Gap(8)
+				i, col := i, col
+				var colStyle s.Attr
 				if col.Width > 0 {
-					s.Width(col.Width)
+					colStyle = s.Width(col.Width)
 				} else {
-					s.Grow(1).Basis(0)
+					colStyle = s.Of(s.Grow(1), s.Basis(0))
 				}
-				s.Children(func() { build(i) })
+				ui.Row().Style(colStyle, s.Padding(10, 12), s.Align(s.Center), s.Gap(8)).Children(func() { build(i) })
 			}
 		})
 	}
-	return ui.Column(c).FillWidth().FontSize(11).Role(ui.RoleTable).Children(func() {
-		all := rows > 0
-		for _, s := range (*selected)[:rows] {
-			all = all && s
+	allSelected := func() bool {
+		if rows == 0 {
+			return false
 		}
-		cells(ui.Row(c).BorderWidth(0, 0, 1, 0).BorderColor(tk.Hair), func(i int) {
-			if i == 0 && checkKey(all, "Select all") {
-				for r := range rows {
-					(*selected)[r] = !all
-				}
+		for r := range rows {
+			if !selected.Has(r) {
+				return false
+			}
+		}
+		return true
+	}
+	return ui.Column().Role(ui.RoleTable).Style(s.Width(s.Fill), s.FontSize(11)).Children(func() {
+		hdr := ui.Row().Style(s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border))
+		cells(hdr, func(i int) {
+			if i == 0 {
+				checkKey(allSelected, "Select all", func() {
+					all := rows > 0
+					for r := range rows {
+						if !selected.PeekHas(r) {
+							all = false
+							break
+						}
+					}
+					if all {
+						selected.Clear()
+					} else {
+						keys := make([]int, rows)
+						for r := range rows {
+							keys[r] = r
+						}
+						selected.Replace(keys...)
+					}
+				})
 			}
 			if columns[i].Label != "" {
-				printed(ui.Text(c, strings.ToUpper(columns[i].Label)), 10).TextColor(tk.Dim)
+				upperText(columns[i].Label).Style(printedAttr(10), s.TextColor(s.Palette.TextMuted))
 			}
 		})
 		for r := range rows {
-			row := ui.Row(c).BorderWidth(0, 0, 1, 0).BorderColor(tk.Gray(ui.RGB(226, 224, 218), 0.33)).Role(ui.RoleRow)
-			if (*selected)[r] {
-				row.Background(tk.KeyFace.Alpha(0.08))
-			}
+			r := r
+			row := ui.Row().Role(ui.RoleRow).Style(
+				s.BorderWidth(0, 0, 1, 0),
+				s.Dynamic(func() s.Attr {
+					tk := theme.TokensOf()
+					bg := s.Transparent
+					if selected.Has(r) {
+						bg = tk.KeyFace.Alpha(0.08)
+					}
+					return s.Of(
+						s.BorderColor(tk.Gray(s.RGB(226, 224, 218), 0.33)),
+						s.Background(bg),
+					)
+				}),
+			)
 			cells(row, func(i int) {
-				if i == 0 && checkKey((*selected)[r], "Select row") {
-					(*selected)[r] = !(*selected)[r]
+				if i == 0 {
+					checkKey(func() bool { return selected.Has(r) }, "Select row", func() {
+						selected.Toggle(r)
+					})
 				}
 				col := columns[i]
-				ui.Row(c).Grow(1).Gap(8).AlignItems(ui.Center).Children(func() {
+				ui.Row().Style(s.Grow(1), s.Gap(8), s.Align(s.Center)).Children(func() {
 					switch {
 					case col.Muted:
-						ui.Row(c).TextColor(tk.Dim).Children(func() { cell(r, i) })
+						ui.Row().Style(s.TextColor(s.Palette.TextMuted)).Children(func() { cell(r, i) })
 					case col.Strong:
-						ui.Row(c).FontWeight(500).Children(func() { cell(r, i) })
+						ui.Row().Style(s.FontWeight(s.Medium)).Children(func() { cell(r, i) })
 					default:
 						cell(r, i)
 					}
@@ -759,9 +1172,11 @@ func DataTable(c *ui.Context, columns []TableColumn, rows int, cell func(r, i in
 
 // ProfileCardPlate builds ProfileCard on its plate where it stands, as
 // HoverCard shows it.
-func ProfileCardPlate(c *ui.Context, name, bio, status string) ui.Element {
-	tk := theme.TokensOf(c)
-	return lcdPlate(ui.Column(c).Width(268).Padding(14, 16).Radius(10), tk, 5).Children(func() {
-		ProfileCard(c, name, bio, status)
+func ProfileCardPlate(name, bio, status string) ui.Element {
+	return ui.Column().Style(
+		s.Width(268), s.Padding(14, 16), s.Radius(10),
+		s.Dynamic(func() s.Attr { return lcdPlateAttr(theme.TokensOf(), 5) }),
+	).Children(func() {
+		ProfileCard(name, bio, status)
 	})
 }

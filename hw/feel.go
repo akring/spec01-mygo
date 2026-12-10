@@ -5,6 +5,7 @@ import (
 
 	"github.com/akring/spec01-mygo/sound"
 	"github.com/akring/spec01-mygo/theme"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -18,103 +19,127 @@ import (
 // holds the key down until it has, and sounds its up-stroke then.
 const minStroke = 130 * time.Millisecond
 
-// strokeState follows one key's press across frames.
-type strokeState struct {
-	pressed bool      // pressed last frame
-	touch   bool      // the press was a finger's
-	at      time.Time // when the key went down
-	upAt    time.Time // when a short tap's key comes back up; zero when none is pending
-	clicked bool      // the pending tap clicked, to sound as it comes up
-}
-
-// stroke follows e's press as a key's travel. down is whether the key
-// shows down: while pressed, and for a finger's short tap until minStroke
-// has passed. began is whether it went down in this frame, as a press
-// starts or a tap that never showed its press clicks. up is whether a
-// click's up-stroke sounds in this frame: as it clicks, or for a short tap
-// as the key comes back up.
-func stroke(c *ui.Context, e ui.Element) (down, began, up bool) {
-	st := ui.Local(e, "feel.stroke", func() strokeState { return strokeState{} })
-	now := c.Now()
-	pressed := e.Pressed()
-	clicked := e.Clicked()
-	if pressed && !st.pressed {
-		began = true
-		st.at, st.upAt, st.clicked = now, time.Time{}, false
-		ptr, _, ok := e.PressedPointer()
-		st.touch = ok && ptr == ui.PointerTouch
-	}
-	// A tap whose press no frame saw: only a finger's is so short.
-	if clicked && !pressed && !st.pressed {
-		began = true
-		st.at, st.touch, st.clicked = now, true, false
-	}
-	if (st.pressed || began) && !pressed && st.touch && now.Sub(st.at) < minStroke {
-		st.upAt = st.at.Add(minStroke)
-	}
-	st.pressed = pressed
-	pending := !st.upAt.IsZero()
-	if clicked {
-		if pending {
-			st.clicked = true
-		} else {
-			up = true
+// stroke follows e's press as a key's travel, returning a signal that is
+// true while the key shows down (while pressed, and for a finger's short
+// tap until minStroke has passed). onDown runs when the press begins; onUp
+// runs when a click's up-stroke sounds (on release inside e, or for a short
+// finger tap as the key comes back up).
+func stroke(e ui.Element, onDown, onUp func()) *ui.Signal[bool] {
+	c := ui.Current()
+	down := ui.NewSignal(false)
+	var (
+		pressed        bool
+		touch          bool
+		at             time.Time
+		cancelTimer    func()
+		pendingUp      bool
+		clickedPending bool
+	)
+	ui.OnCleanup(func() {
+		if cancelTimer != nil {
+			cancelTimer()
+			cancelTimer = nil
 		}
-	}
-	if pending {
-		if now.Before(st.upAt) {
-			c.After(st.upAt.Sub(now))
-		} else {
-			up = up || st.clicked
-			st.upAt, st.clicked, pending = time.Time{}, false, false
+	})
+	e.OnPointer(func(ev ui.PointerEvent) {
+		switch ev.Kind {
+		case ui.PointerPress:
+			if ev.Button != 0 {
+				return
+			}
+			if cancelTimer != nil {
+				cancelTimer()
+				cancelTimer = nil
+			}
+			pressed = true
+			touch = ev.Pointer == ui.PointerTouch
+			at = c.Now()
+			pendingUp = false
+			clickedPending = false
+			down.Set(true)
+			if onDown != nil {
+				onDown()
+			}
+		case ui.PointerRelease:
+			if ev.Button != 0 {
+				return
+			}
+			wasPressed := pressed
+			pressed = false
+			b := e.Bounds()
+			inside := ev.X >= 0 && ev.Y >= 0 && ev.X <= b.W && ev.Y <= b.H
+			elapsed := c.Now().Sub(at)
+			if wasPressed && touch && elapsed < minStroke {
+				pendingUp = true
+				clickedPending = inside
+				if cancelTimer != nil {
+					cancelTimer()
+				}
+				cancelTimer = c.After(minStroke-elapsed, func() {
+					cancelTimer = nil
+					pendingUp = false
+					down.Set(false)
+					if clickedPending {
+						clickedPending = false
+						if onUp != nil {
+							onUp()
+						}
+					}
+				})
+				return
+			}
+			down.Set(false)
+			if wasPressed && inside && onUp != nil {
+				onUp()
+			}
+		case ui.PointerCancel:
+			pressed = false
+			if !pendingUp {
+				down.Set(false)
+			}
 		}
-	}
-	return pressed || pending, began, up
-}
-
-// keyDown is whether key e shows down, as stroke has it, for a key that
-// sounds by other means.
-func keyDown(c *ui.Context, e ui.Element) bool {
-	down, _, _ := stroke(c, e)
+	})
 	return down
 }
 
+// keyDown returns a signal reporting whether key e shows down, as stroke has
+// it, for a key that sounds by other means.
+func keyDown(e ui.Element) *ui.Signal[bool] {
+	return stroke(e, nil, nil)
+}
+
 // keyFeel sounds a key: its down-stroke as the press starts and the lighter
-// up-stroke as it clicks, or as a tap's key comes back up. It returns
-// whether the key shows down.
-func keyFeel(c *ui.Context, e ui.Element, primary bool) bool {
-	down, began, up := stroke(c, e)
-	if began {
+// up-stroke as it clicks, or as a tap's key comes back up. It returns a
+// signal reporting whether the key shows down.
+func keyFeel(e ui.Element, primary bool) *ui.Signal[bool] {
+	return stroke(e, func() {
 		if primary {
 			sound.Play(sound.DownPrimary)
 		} else {
 			sound.Play(sound.Down)
 		}
-	}
-	if up {
+	}, func() {
 		sound.Feel(sound.Up)
-	}
-	return down
+	})
 }
 
 // latchFeel sounds a latching key: going down it catches; coming up, the
-// press is a light push and its spring lets go as it releases. checked is
-// the key's state after this frame's click. It returns whether the key
-// shows pressed.
-func latchFeel(c *ui.Context, e ui.Element, checked bool) bool {
-	down, began, up := stroke(c, e)
-	if began {
-		// Pressing a key that is down, or one this tap just latched.
-		if checked != e.Changed() {
+// press is a light push and its spring lets go as it releases. It returns a
+// signal reporting whether the key shows pressed.
+func latchFeel(e ui.Element, checked *ui.Signal[bool]) *ui.Signal[bool] {
+	var wasChecked bool
+	return stroke(e, func() {
+		wasChecked = checked.Peek()
+		if wasChecked {
 			sound.Play(sound.Up)
 		} else {
 			sound.Play(sound.LatchDown)
 		}
-	}
-	if up && !checked {
-		sound.Feel(sound.LatchUp)
-	}
-	return down
+	}, func() {
+		if wasChecked {
+			sound.Feel(sound.LatchUp)
+		}
+	})
 }
 
 // tick sounds a detent, a row or a position passed.
@@ -123,39 +148,29 @@ func tick() { sound.Feel(sound.Tick) }
 // blip sounds a choice on a screen.
 func blip() { sound.Feel(sound.Blip) }
 
-// openFeel sounds a popup flipping open, once as it opens, unless the press
-// that opened it just clicked.
-func openFeel(e ui.Element, open bool) {
-	was := ui.Local(e, "feel.open", func() bool { return false })
-	if open && !*was && !sound.PlayedWithin(150*time.Millisecond) {
-		sound.Play(sound.Open)
-	}
-	*was = open
+// openFeel sounds a popup flipping open, once as open turns true, unless
+// the press that opened it just clicked.
+func openFeel(open *ui.Signal[bool]) {
+	openFeelFunc(open.Get)
 }
 
-// opened remembers which popups, by their open flags, were open last frame.
-var opened = map[*bool]bool{}
-
-// openFlagFeel is openFeel for a popup whose open flag is the caller's.
-func openFlagFeel(open *bool) {
-	if *open && !opened[open] && !sound.PlayedWithin(150*time.Millisecond) {
-		sound.Play(sound.Open)
-	}
-	if *open {
-		opened[open] = true
-	} else {
-		delete(opened, open)
-	}
+func openFeelFunc(open func() bool) {
+	first := true
+	ui.Watch(open, func(now, prev bool) {
+		if first {
+			first = false
+			return
+		}
+		if now && !prev && !sound.PlayedWithin(150*time.Millisecond) {
+			sound.Play(sound.Open)
+		}
+	})
 }
 
 // typingFeel makes a text input sound like a keyboard as it is typed in: a
 // switch's click as each key goes down, deeper for the space bar and
 // heavier for Enter and Backspace, a tick for a held key's repeats, and a
 // lighter return as each comes up.
-// The keys that sounded going down, to sound coming up; the key last
-// pressed, whose text sounds it; and whether a held key's repeat just
-// ticked, so its text adds no click. One field has the focus at a time, and
-// its input comes on the main thread.
 var (
 	typedDown = map[ui.Key]bool{}
 	typedLast ui.Key
@@ -203,57 +218,19 @@ func typingFeel(e ui.Element) ui.Element {
 	})
 }
 
-// drag follows a press across an element: where it started, whether it has
-// moved past the few DIPs that make it a drag rather than a click, and
-// whether it just ended.
-type drag struct {
-	active, moved bool
-	x0, y0        float32
-	x, y          float32
-	ended         bool
-}
-
-// held reports whether the pointer is pressing e, wherever it has moved
-// since: Pressed goes false as the pointer leaves e, as CSS's :active,
-// while Dragged goes on reporting the press.
-func held(e ui.Element) bool {
-	_, _, ok := e.Dragged()
-	return ok || e.Pressed()
-}
-
-// track updates d from e's press this frame, with the pointer where e last
-// saw it.
-func (d *drag) track(e ui.Element) {
-	x, y, _ := e.PointerPosition()
-	d.ended = false
-	on := held(e)
-	switch {
-	case on && !d.active:
-		*d = drag{active: true, x0: x, y0: y, x: x, y: y}
-	case on:
-		d.x, d.y = x, y
-		if abs(x-d.x0) > 3 || abs(y-d.y0) > 3 {
-			d.moved = true
+// watchInt calls play whenever the integer value returned by fn changes
+// after its initial evaluation.
+func watchInt(fn func() int, play func()) {
+	first := true
+	ui.Watch(fn, func(now, prev int) {
+		if first {
+			first = false
+			return
 		}
-	case d.active:
-		d.active, d.ended = false, true
-		d.x, d.y = x, y
-	}
-}
-
-// dragging reports whether the press has become a drag that goes on.
-func (d *drag) dragging() bool { return d.active && d.moved }
-
-// dropped reports whether a drag ended in this frame.
-func (d *drag) dropped() bool { return d.ended && d.moved }
-
-// watch reports whether v changed since e's last frame: a value moved by a
-// click, a drag or a key, to sound.
-func watch(e ui.Element, v int) bool {
-	prev := ui.Local(e, "feel.value", func() int { return v })
-	changed := *prev != v
-	*prev = v
-	return changed
+		if now != prev {
+			play()
+		}
+	})
 }
 
 func boolInt(b bool) int {
@@ -263,56 +240,68 @@ func boolInt(b bool) int {
 	return 0
 }
 
-type repeatState struct {
-	start, last time.Time
-	count       int
-}
-
-// repeating reports whether key e steps in this frame, as the kit's
-// hold-to-repeat keys do: once as the press starts, then, held past 380 ms,
-// every 80 ms, each repeat ticking. The click that ends the press adds no
-// step of its own.
-func repeating(c *ui.Context, e ui.Element) bool {
-	st := ui.Local(e, "repeat", func() repeatState { return repeatState{} })
-	now := c.Now()
-	if !e.Pressed() {
-		// A tap too short for any frame to see its press steps once.
-		step := st.count == 0 && e.Clicked()
-		*st = repeatState{}
-		return step
+// repeating wires key e to call step once as the press starts, then, held
+// past 380 ms, every 80 ms, each repeat ticking. The click that ends the
+// press adds no step of its own; keyboard activation still steps once.
+func repeating(e ui.Element, step func()) {
+	c := ui.Current()
+	var (
+		cancel         func()
+		pointerStepped bool
+		held           bool
+	)
+	stop := func() {
+		held = false
+		if cancel != nil {
+			cancel()
+			cancel = nil
+		}
 	}
-	if st.count == 0 {
-		st.start, st.last, st.count = now, now, 1
-		c.After(380 * time.Millisecond)
-		return true
+	ui.OnCleanup(stop)
+	var schedule func(d time.Duration)
+	schedule = func(d time.Duration) {
+		cancel = c.After(d, func() {
+			if !held {
+				return
+			}
+			tick()
+			step()
+			if held {
+				schedule(80 * time.Millisecond)
+			}
+		})
 	}
-	if now.Sub(st.start) >= 380*time.Millisecond && now.Sub(st.last) >= 80*time.Millisecond {
-		st.last = now
-		st.count++
-		tick()
-		c.After(80 * time.Millisecond)
-		return true
-	}
-	wait := 80*time.Millisecond - now.Sub(st.last)
-	if now.Sub(st.start) < 380*time.Millisecond {
-		wait = 380*time.Millisecond - now.Sub(st.start)
-	}
-	c.After(wait)
-	return false
+	e.OnPointer(func(ev ui.PointerEvent) {
+		switch ev.Kind {
+		case ui.PointerPress:
+			if ev.Button != 0 {
+				return
+			}
+			stop()
+			held = true
+			pointerStepped = true
+			step()
+			schedule(380 * time.Millisecond)
+		case ui.PointerRelease, ui.PointerCancel:
+			stop()
+		}
+	})
+	e.OnClick(func() {
+		if pointerStepped {
+			pointerStepped = false
+			return
+		}
+		step()
+	})
 }
 
 // caretColor is the color of the kit's block caret: the key color, or
 // white where a black key would vanish on the black glass.
-func caretColor(tk *theme.Tokens) ui.Color {
+func caretColor(tk *theme.Tokens) s.Color {
 	if tk.Key.L < 0.3 && tk.Key.C < 0.05 {
 		return tk.GlassText
 	}
 	return tk.KeyFace
-}
-
-type caretState struct {
-	at    int
-	moved time.Time
 }
 
 // blockCaret gives a single-line text input on glass the kit's block caret
@@ -321,50 +310,72 @@ type caretState struct {
 // glass's color, blinking every 1.06 s and starting each blink afresh as
 // the caret moves. The text starts inset DIPs into the input; where it runs
 // past the input's end, the input keeps a thin caret, as its text scrolls.
-func blockCaret(c *ui.Context, in ui.Element, text string, size, inset float32, glass ui.Color) ui.Element {
-	tk := theme.TokensOf(c)
-	col := caretColor(tk)
-	in.CaretColor(col)
-	start, end := in.TextSelection()
-	if !in.Focused() || start != end {
-		return in
-	}
-	runes := []rune(text)
-	st := ui.Local(in, "caret", func() caretState { return caretState{at: -1} })
-	now := c.Now()
-	if st.at != start {
-		st.at, st.moved = start, now
-	}
-	const period = 1060 * time.Millisecond
-	phase := now.Sub(st.moved) % period
-	lit := phase < period/2
-	if lit {
-		c.After(period/2 - phase)
-	} else {
-		c.After(period - phase)
-	}
-	in.CaretWidth(0)
+func blockCaret(in *ui.TextInputElement, text *ui.Signal[string], size, inset float32, glassFn func(*theme.Tokens) s.Color) *ui.TextInputElement {
+	c := ui.Current()
+	lastAt := -1
+	var moved time.Time
+	in.Style(s.Dynamic(func() s.Attr {
+		tk := theme.TokensOf()
+		col := caretColor(tk)
+		start, end := in.TextSelection()
+		focused := in.Focused()
+		runes := []rune(text.Get())
+		w := in.Size().Get().Width
+		cw := float32(-1) // hidden: DrawOver draws the block caret
+		if !focused || start != end {
+			cw = 1
+		} else if x := inset + float32(len(runes))*size*0.6; x+size > w && w > 0 {
+			cw = 2 // scrolled: a thicker native caret
+		}
+		return s.Of(s.CaretColor(col), s.CaretWidth(cw))
+	}))
 	in.DrawOver(func(p *ui.Painter, r ui.Rect) {
-		adv, _ := p.MeasureText(0, ui.Span{Text: "0000000000", Size: size})
-		adv /= 10
-		x := r.X + inset + float32(start)*adv
-		if x+adv > r.X+r.W-inset/2 {
-			return // past the end: the text has scrolled
+		if !in.Focused() {
+			return
+		}
+		start, end := in.TextSelection()
+		if start != end {
+			return
+		}
+		now := p.Now()
+		if lastAt != start {
+			lastAt, moved = start, now
+		}
+		const period = 1060 * time.Millisecond
+		phase := now.Sub(moved) % period
+		lit := phase < period/2
+		if lit {
+			p.RepaintAfter(period/2 - phase)
+		} else {
+			p.RepaintAfter(period - phase)
 		}
 		if !lit {
 			return
 		}
+		adv := p.ShapeText("0000000000", s.FontSize(size), 0).Width / 10
+		x := r.X + inset + float32(start)*adv
+		if x+adv > r.X+r.W-inset/2 {
+			return // past the end: the text has scrolled
+		}
+		tk := theme.TokensFor(p.Theme())
+		col := caretColor(tk)
 		h := size * 1.25
 		block := ui.Rect{X: x, Y: r.Y + (r.H-h)/2, W: adv, H: h}
 		p.Fill(block, col, 0)
+		runes := []rune(text.Peek())
 		if start < len(runes) {
-			ch := ui.Span{Text: string(runes[start]), Size: size, Color: glass}
-			_, th := p.MeasureText(0, ch)
-			p.RichText(x, r.Y+(r.H-th)/2, 0, ch)
+			ch := p.ShapeText(string(runes[start]), s.FontSize(size), 0)
+			p.Text(ch, x, r.Y+(r.H-ch.Height)/2, glassFn(tk))
 		}
 	})
-	if x := inset + float32(len(runes))*size*0.6; x+size > in.Bounds().W && in.Bounds().W > 0 {
-		in.CaretWidth(2) // scrolled: a thicker native caret
-	}
+	// Repaint when text or focus changes so the block caret moves promptly.
+	ui.Effect(func() {
+		text.Get()
+		if in.Focused() {
+			lastAt = -1
+		}
+		_ = c
+		in.Repaint()
+	})
 	return in
 }
