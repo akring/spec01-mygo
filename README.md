@@ -4,22 +4,35 @@
 
 ![](./.github/gallery.png)
 
+## 版本与安装
+
+MyGo 1.0 重写了原生 UI 引擎，与 0.x 不兼容。请按项目使用的 MyGo 版本选择对应版本：
+
+| MyGo 版本 | 安装命令 | 分支 / 标签 |
+|---|---|---|
+| MyGo 1.0（`v1.0.0-beta.10`+） | `go get github.com/akring/spec01-mygo@v1.0.0-beta.1` | `main` / `v1.0.0-beta.1` |
+| MyGo 0.x（`v0.10.0`） | `go get github.com/akring/spec01-mygo@v0.1.0` | `v0` / `v0.1.0` |
+
 ## 使用
 
 ```go
 import (
 	"github.com/akring/spec01-mygo/hw"
 	"github.com/akring/spec01-mygo/theme"
+	"github.com/egoist/mygo/ui"
 )
 
-var cfg = theme.NewConfig(theme.OrangeRed) // 只创建一次；theme.Default() 是黑色按键
+var (
+	cfg      = theme.NewConfig(theme.OrangeRed) // 只创建一次；theme.Default() 是黑色按键
+	soundOn  = ui.NewSignal(true)
+)
 
-func view(c *ui.Context) {
-	cfg.Apply(c) // 纸色背景、墨色文字、IBM Plex Mono、主色
-	hw.Root(c, func() {
-		if hw.Button(c, "Save", hw.ButtonProps{Tone: hw.Primary}).Clicked() { /* … */ }
-		hw.Switch(c, "Sound", &app.sound)
-		hw.Lcd(c, hw.LcdProps{Tag: "Focus"}, func() { hw.LcdDigits(c, "25:00", "") })
+func view() {
+	cfg.Apply() // 纸色背景、墨色文字、IBM Plex Mono、主色
+	hw.Root(func() {
+		hw.Button("Save", hw.ButtonProps{Tone: hw.Primary}).OnClick(func() { /* … */ })
+		hw.Switch("Sound", soundOn)
+		hw.Lcd(hw.LcdProps{Tag: "Focus"}, func() { hw.LcdDigits("25:00", "") })
 	})
 }
 ```
@@ -55,11 +68,11 @@ func view(c *ui.Context) {
 默认跟随系统。暗色是同一台机器的黑色版：石墨机身、深灰按键，屏幕和孔仍是黑的，LCD 仍是灰底黑字但更暗；主色会相应提亮，默认的黑色主键变成米白色。原版只有浅色，这套配色是本移植自己定的。
 
 ```go
-cfg.SetAppearance(theme.Dark)  // 强制暗色；theme.Light 强制浅色，theme.System 跟随系统（默认）
-ui.Themed(c, cfg.DarkTheme())  // 只让一部分内容用暗色
+cfg.SetAppearance(theme.Dark) // 强制暗色；theme.Light 强制浅色，theme.System 跟随系统（默认）
+ui.Themed(cfg.DarkTheme())    // 只让一部分内容用暗色
 ```
 
-`mygo.Theme.SetSource` 改变整个 app 的外观，皮肤会跟着变，标题栏也一致。自绘内容用 `theme.TokensOf(c)` 的 token；成对的颜色用 `tk.Gray`、`tk.Pick`，光影用 `tk.Emboss`、`tk.Rim`、`tk.Cast`，它们在浅色下原样返回。窗口背景可设为 `light-dark(#eeeeec, #242423)`，避免启动时闪一下。
+`mygo.Theme.SetSource` 改变整个 app 的外观，皮肤会跟着变，标题栏也一致。自绘内容在样式绑定里用 `theme.TokensOf()`、在 `Draw` 里用 `theme.TokensFor(p.Theme())` 取 token；成对的颜色用 `tk.Gray`、`tk.Pick`，光影用 `tk.Emboss`、`tk.Rim`、`tk.Cast`，它们在浅色下原样返回。窗口背景可设为 `light-dark(#eeeeec, #242423)`，避免启动时闪一下。
 
 ## 开发
 
