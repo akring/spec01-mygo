@@ -4,12 +4,13 @@ import (
 	"math"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // contrast is the WCAG contrast ratio of two opaque colors.
-func contrast(a, b ui.Color) float64 {
-	lum := func(c ui.Color) float64 {
+func contrast(a, b s.Color) float64 {
+	lum := func(c s.Color) float64 {
 		f := func(v uint8) float64 {
 			x := float64(v) / 255
 			if x <= 0.04045 {
@@ -30,7 +31,7 @@ func TestDarkContrast(t *testing.T) {
 		tk := NewDark(k)
 		for _, p := range []struct {
 			what   string
-			fg, bg ui.Color
+			fg, bg s.Color
 			min    float64
 		}{
 			{"ink on paper", tk.Ink, tk.Paper, 7},
@@ -59,15 +60,13 @@ func TestDarkContrast(t *testing.T) {
 func TestAppearance(t *testing.T) {
 	cfg := NewConfig(Black)
 	var dark bool
-	tt := ui.NewTester(func(c *ui.Context) {
-		cfg.Apply(c)
-		dark = TokensOf(c).Dark
-		// Applied again, it is still the same body.
-		cfg.Apply(c)
-		if TokensOf(c).Dark != dark {
-			t.Error("the second Apply changed the body")
-		}
+	tt := ui.NewTester(func() {
+		cfg.Apply()
+		ui.Effect(func() {
+			dark = TokensOf().Dark
+		})
 	}, 100, 100)
+	t.Cleanup(tt.Close)
 	want := func(when string, w bool) {
 		t.Helper()
 		tt.Frame()
@@ -86,4 +85,13 @@ func TestAppearance(t *testing.T) {
 	want("light system again", false)
 	cfg.SetAppearance(Dark)
 	want("forced dark", true)
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+	if w := tt.OwnedWrites(); len(w) > 0 {
+		t.Errorf("owned writes: %v", w)
+	}
+	if se := tt.StaticEffects(); len(se) > 0 {
+		t.Errorf("static effects: %v", se)
+	}
 }
